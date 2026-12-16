@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newChar, plan, poseFor, startLeg } from "../mod/fsm.js";
-import { COUCH, SEATS, WANDER } from "../mod/room.js";
+import { COUCH, FURNITURE, SEATS, WANDER } from "../mod/room.js";
 
 const TICK = 50;
 const MAX_STEP = (62 * TICK) / 1000 + 0.01; // walking speed × tick
@@ -98,11 +98,11 @@ const crew = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`w${
 test("a waiting worker takes a freed table, and nobody seated moves", () => {
   for (const waiting of ["first", "last"]) {
     const chars = new Map();
-    const all = crew(5);
+    const all = crew(SEATS.length + 1);
     let t = runUntil(chars, all, 0, () => [...chars.values()].every((c) => !c.leg));
     const spare = [...chars.values()].find((c) => seatOf(c) === -1);
     const seated = [...chars.values()].filter((c) => c !== spare);
-    assert.equal(new Set(seated.map(seatOf)).size, 4);
+    assert.equal(new Set(seated.map(seatOf)).size, SEATS.length);
     const leaver = seated[1];
     const freed = seatOf(leaver);
     const statuses = { ...all, [leaver.addr]: "idle" };
@@ -121,13 +121,13 @@ test("a waiting worker takes a freed table, and nobody seated moves", () => {
       return !spare.leg;
     });
     assert.equal(seatOf(spare), freed);
-    assert.equal(poseFor(spare, t), "climb");
+    assert.equal(poseFor(spare, t), SEATS[freed].pose);
   }
 });
 
 test("a table freed by a closed agent goes to one waiting worker, even mid-walk", () => {
   const chars = new Map();
-  const all = crew(6);
+  const all = crew(SEATS.length + 2);
   plan(chars, agents(all), 0);
   const waiting = [...chars.values()].filter((c) => !c.slot);
   assert.equal(waiting.length, 2);
@@ -137,13 +137,13 @@ test("a table freed by a closed agent goes to one waiting worker, even mid-walk"
   waiting.forEach((c, i) => near(posAt(c, 400), before[i], "position at the claim"));
   runUntil(chars, all, 450, () => [...chars.values()].every((c) => !c.leg));
   const seats = [...chars.values()].map(seatOf).filter((i) => i !== -1);
-  assert.equal(seats.length, 4);
-  assert.equal(new Set(seats).size, 4);
+  assert.equal(seats.length, SEATS.length);
+  assert.equal(new Set(seats).size, SEATS.length);
 });
 
 test("waiting workers stand still while every table is taken", () => {
   const chars = new Map();
-  const all = crew(6);
+  const all = crew(SEATS.length + 2);
   const t = runUntil(chars, all, 0, () => [...chars.values()].every((c) => !c.leg));
   for (let k = 1; k < 200; k++) {
     plan(chars, agents(all), t + k * TICK);
@@ -153,7 +153,7 @@ test("waiting workers stand still while every table is taken", () => {
 
 test("a blocked worker without a table does not claim one", () => {
   const chars = new Map();
-  const all = crew(5);
+  const all = crew(SEATS.length + 1);
   plan(chars, agents(all), 0);
   const spare = [...chars.values()].find((c) => !c.slot);
   all[spare.addr] = "blocked";
@@ -231,5 +231,51 @@ test("through random status churn nobody jumps and no table is shared", () => {
     assert.equal(new Set(seats).size, seats.length, "two characters share a table");
     const waiting = [...chars.values()].some((c) => c.status === "working" && c.slot?.type !== "seat");
     assert.ok(!waiting || seats.length === SEATS.length, "a worker waits beside a free table");
+  }
+});
+
+test("nobody walks through the table or the couches", () => {
+  let seed = 3;
+  const rnd = (n) => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0, (seed >>> 8) % n);
+  const inside = ([x, y], f) => x > f.x1 + 1 && x < f.x2 - 1 && y > f.y1 + 1 && y < f.y2 - 1;
+  const chars = new Map();
+  const statuses = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`f${i}`, "idle"]));
+  for (let t = 0; t < 900_000; t += TICK) {
+    if (rnd(25) === 0) statuses[`f${rnd(10)}`] = ["working", "working", "idle", "blocked", "done"][rnd(5)];
+    plan(chars, agents(statuses), t);
+    for (const c of chars.values()) {
+      // getting on or off a couch is the one way through
+      if (!c.leg || FURNITURE.some((f) => inside(c.leg.from, f) || inside(c.leg.to, f))) continue;
+      for (const f of FURNITURE) assert.ok(!inside(posAt(c, t), f), `${c.addr} at ${posAt(c, t)}, from ${c.leg.from} to ${c.leg.to}`);
+    }
+  }
+});
+
+test("every place at the table can be reached from anywhere", () => {
+  for (const at of [...WANDER, [468, 306]]) for (const [i, seat] of SEATS.entries()) {
+    const c = { ...newChar("a", 0), at: [...at], status: "working", slot: { type: "seat", i } };
+    const chars = new Map([["a", c]]);
+    startLeg(c, [seat.x, seat.y], "stand", 0);
+    runUntil(chars, { a: "working" }, 0, () => !c.leg);
+    assert.equal(seatOf(c), i);
+    assert.equal(c.dir, seat.dir);
+  }
+});
+
+test("a full table of workers stays put when some are blocked", () => {
+  const chars = new Map(), all = crew(SEATS.length);
+  const t = runUntil(chars, all, 0, () => [...chars.values()].every((c) => !c.leg));
+  for (const [i, id] of Object.keys(all).entries()) if (i % 2) all[id] = "blocked";
+  plan(chars, agents(all), t + TICK);
+  for (const c of chars.values()) { assert.equal(c.leg, null); assert.notEqual(seatOf(c), -1); }
+});
+
+test("those who reach over the table stand within reach of it", () => {
+  // the table top's sides at hand height, from its drawing: [left, right] by y
+  const edges = (y) => { const k = (y - 248) / 33; return [141 - 28 * k, 185 - 30 * k]; };
+  for (const { x, y, dir, pose } of SEATS) {
+    if (pose === "climb") { assert.ok(x - 12 >= 113 && x <= 155, `front at ${x}`); continue; }
+    const hand = x + (dir === "right" ? 20 : -20), [left, right] = edges(Math.min(281, Math.max(248, y - 18)));
+    assert.ok(hand >= left - 1 && hand <= right - 2, `hand at ${hand}, table from ${left} to ${right}`);
   }
 });

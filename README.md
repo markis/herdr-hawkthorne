@@ -4,16 +4,15 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
 A [herdr-app](https://herdr.dev) mod, named after the game but not the game itself.
 
-![Study Room F: agents working at the tables, one blocked under a red exclamation mark, others walking and standing around](docs/screenshot.png)
+![Study Room F: four agents around the study table, two of them blocked under red exclamation marks, and two idle ones on the floor](docs/screenshot.png)
 
 *Demo mode. Artwork © [Project Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey)
 contributors, CC BY-NC.*
 
 ## What it is
 
-- **working** — the agent claims a gazette table along the back wall, stands
-  facing it, and plays the game's climbing animation (arms over the surface,
-  back to you) with a laptop in front of them
+- **working** — the agent takes one of six places around the study table and works
+  at it, reaching over it or with its back to you
 - **blocked** — stands up and hops with a pulsing red `!`
 - **done** — walks to a clear spot and celebrates with a dance; three or more
   done at once triggers a rave

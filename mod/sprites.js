@@ -10,8 +10,8 @@ import { CHARS, FRAME } from "./assets/characters/data.js";
 const ART = "mods/hawkthorne/assets/characters";
 const cell = (name, [c, r]) => `${ART}/${name}/${c}_${r}.png`;
 
-// Agents work for hours, so their loop runs slower than the game's 6.25 fps.
-const FPS = { climb: 2 };
+// Agents work for hours, so their loops run slower than the game's 6.25 fps.
+const FPS = { climb: 2, interact: 2 };
 
 /** The frame a looping pose shows at `now`; 0 for static poses. */
 export function frameAt(charName, pose, dir, now) {

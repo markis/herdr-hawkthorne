@@ -1,17 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLATE, named, plateTop } from "../mod/plates.js";
+import { PLATE, named, plateAt } from "../mod/plates.js";
 import { BANG_TOP, ROOM, SEATS, WANDER } from "../mod/room.js";
 
-const at = (id, status, x, y) => ({ id, status, x, y });
+const at = (id, status, x, y, seat) => ({ id, status, plate: plateAt(status, x, y, seat) });
+const seated = (status) => SEATS.map((s, i) => at(`w${i}`, status, s.x, s.y, s));
+const apart = (p, q) => Math.abs(p[0] - q[0]) >= PLATE.w || Math.abs(p[1] - q[1]) >= PLATE.h;
 
-test("all four table workers are named", () => {
-  const list = SEATS.map((s, i) => at(`w${i}`, "working", s.x, s.y));
-  assert.equal(named(list).size, SEATS.length);
+test("everyone around the table is named, working or blocked", () => {
+  for (const status of ["working", "blocked"]) assert.equal(named(seated(status)).size, SEATS.length);
+});
+
+test("plates around the table stay in the room, off the heads and off every !", () => {
+  for (const { plate: [x, top] } of SEATS) {
+    assert.ok(x - PLATE.w / 2 >= 24 && top + PLATE.h <= ROOM.h, `plate at ${x},${top}`);
+    for (const s of SEATS) {
+      const over = (half, y0, y1) => Math.abs(x - s.x) < PLATE.w / 2 + half && top < s.y + y1 && top + PLATE.h > s.y + y0;
+      assert.ok(!over(8, -BANG_TOP, -52), `plate at ${x},${top} over the ! at ${s.x},${s.y}`);
+      assert.ok(!over(8, -44, -20), `plate at ${x},${top} over the head at ${s.x},${s.y}`);
+    }
+  }
 });
 
 test("idle agents are never named", () => {
-  assert.deepEqual([...named([at("a", "idle", 100, 300), at("b", "idle", 500, 300)])], []);
+  assert.deepEqual([...named([at("a", "idle", 300, 300), at("b", "idle", 500, 300)])], []);
 });
 
 test("when plates would overlap, the more urgent agent keeps its name", () => {
@@ -24,22 +36,13 @@ test("no two shown plates overlap in a crowd", () => {
   const list = Array.from({ length: 40 }, (_, i) => at(`a${i}`, ["done", "working", "blocked"][i % 3], ...WANDER[i % WANDER.length]));
   const shown = list.filter((p) => named(list).has(p.id));
   assert.ok(shown.length > 1);
-  for (const p of shown) for (const q of shown) {
-    if (p === q) continue;
-    assert.ok(Math.abs(p.x - q.x) >= PLATE.w || Math.abs(p.y + plateTop(p.status, p.y) - q.y - plateTop(q.status, q.y)) >= PLATE.h);
-  }
+  for (const p of shown) for (const q of shown) assert.ok(p === q || apart(p.plate, q.plate));
 });
 
 test("a blocked agent's plate is clear of its ! and inside the room", () => {
-  for (const [, y] of WANDER) {
-    const top = plateTop("blocked", y);
-    assert.ok(top >= -52 || top + PLATE.h <= -BANG_TOP);
-    assert.ok(y + top + PLATE.h <= ROOM.h);
-  }
-});
-
-test("no plate in the front row covers someone at a table", () => {
-  for (const status of ["working", "done", "blocked"]) for (const [, y] of WANDER.filter((spot) => spot[1] > 300)) {
-    assert.ok(y + plateTop(status, y) >= SEATS[0].y, `${status} at ${y}`);
+  for (const [x, y] of WANDER) {
+    const [, top] = plateAt("blocked", x, y);
+    assert.ok(top >= y - 52 || top + PLATE.h <= y - BANG_TOP);
+    assert.ok(top + PLATE.h <= ROOM.h);
   }
 });

@@ -6,8 +6,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 
 ## What you see
 
-- **working** — takes a free table along the back wall and works at it with its
-  back to you, with a laptop on the table
+- **working** — takes one of the six places around the study table and works at
+  it: reaching over it from behind and beside, with its back to you in front
 - **blocked** — hops on the spot under a pulsing red `!`, stepping aside first
   if it would be on top of someone
 - **done** — dances for a few seconds, after finding room if it was at a table.
@@ -22,8 +22,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 
 Each agent keeps one character for as long as it is present, picked from the
 13-strong cast by its address (the next unused one if that is taken; repeats
-beyond 13). More agents than tables? Latecomers wait on the floor and take the
-next table that frees up.
+beyond 13). More agents than places? Latecomers wait on the floor and take the
+next one that frees up.
 
 ## Using it
 
@@ -45,9 +45,10 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
 
 - `main.js` — the view: live agent wiring (agents are read in `render`), the
   shared frame timer, character rendering, click/hover, pane resize
-- `room.js` — room geometry (from `studyroom.tmx`): the tables, couches and
-  standing spots, the background and props, and the scale. Characters are drawn
-  over it from back to front, with blocked ones on top
+- `room.js` — room geometry (from `studyroom.tmx`): the study table and the
+  places around it, the couches, the standing spots, the background and props,
+  and the scale. Characters are drawn from back to front, with blocked ones on
+  top
 - `sprites.js` — stacked-frame sprite bodies (only the current frame is
   visible). Every frame change redraws the window, so the working loop runs at
   2 fps; walks and dances keep the game's speed
@@ -57,9 +58,9 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
   helpers that have no pane
 - `cast.js` — who plays whom: one character per agent while it is present
 - `picture.js` — draws every image, clipping off the 1px border the tools add
-- `fsm.js` — what each character does: claiming tables and couches, walking
-  (native left/top transitions, the world-of-codecraft pattern), keeping clear
-  of each other, and picking something to do when idle
+- `fsm.js` — what each character does: claiming places and couches, walking
+  around the furniture (native left/top transitions, the world-of-codecraft
+  pattern), keeping clear of each other, and picking something to do when idle
 - `phrases.js` — what they say in chats; add lines here
 - `demo.js` — the demo cast
 - `assets/` — character frames and faces, the baked room and props. Built by the

@@ -4,19 +4,20 @@
 export const PLATE = { w: 86, h: 15 };
 const URGENCY = ["blocked", "working", "done"];
 
-/** Plate top relative to feet at `y`: over the head, or below the feet when the "!"
- *  is up there or, in the front row, the people at the tables are. */
-export const plateTop = (status, y) => (status === "blocked" || y > 300 ? 1 : -64);
+/** Where a plate goes: its middle and its top. Workers at the table have a place
+ *  for theirs (`seat`). Others wear it over the head, or below the feet when the
+ *  "!" is up there or, in the front row, the people behind are. */
+export const plateAt = (status, x, y, seat) => seat?.plate ?? [x, y + (status === "blocked" || y > 300 ? 1 : -64)];
 
-/** The ids that get a plate, from [{ id, status, x, y }] in design px (feet point). */
+/** The ids that get a plate, from [{ id, status, plate: [middle, top] }] in design px. */
 export function named(list) {
   const placed = [], ids = new Set();
   for (const status of URGENCY) {
     for (const p of list) {
       if (p.status !== status) continue;
-      const y = p.y + plateTop(status, p.y);
-      if (placed.some((q) => Math.abs(q.x - p.x) < PLATE.w && Math.abs(q.y - y) < PLATE.h)) continue;
-      placed.push({ x: p.x, y });
+      const [x, y] = p.plate;
+      if (placed.some((q) => Math.abs(q[0] - x) < PLATE.w && Math.abs(q[1] - y) < PLATE.h)) continue;
+      placed.push(p.plate);
       ids.add(p.id);
     }
   }

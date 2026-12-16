@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newChar, plan } from "../mod/fsm.js";
-import { DOOR, ROOM } from "../mod/room.js";
+import { DOOR, ROOM, SEATS } from "../mod/room.js";
 
 const TICK = 100;
 const agents = (n, status, seed = 0) => Array.from({ length: n }, (_, i) => ({ address: `s${seed}t${i * 3}`, status }));
@@ -9,10 +9,12 @@ const agents = (n, status, seed = 0) => Array.from({ length: n }, (_, i) => ({ a
 /** Two characters, about 30 wide, closer than the 22 a full room squeezes them to. */
 const piled = (a, b) => Math.abs(a.at[0] - b.at[0]) < 22 && Math.abs(a.at[1] - b.at[1]) < 24;
 
-/** Pairs of standing characters that are piled up. */
+const atTable = (c) => SEATS.some((s) => s.x === c.at[0] && s.y === c.at[1]);
+
+/** Pairs of standing characters that are piled up. Places at the table are close on purpose. */
 function piles(chars) {
   const still = [...chars.values()].filter((c) => !c.leg);
-  return still.flatMap((a, i) => still.slice(0, i).filter((b) => piled(a, b)).map((b) => `${a.addr}/${b.addr} at ${a.at} and ${b.at}`));
+  return still.flatMap((a, i) => still.slice(0, i).filter((b) => piled(a, b) && !(atTable(a) && atTable(b))).map((b) => `${a.addr}/${b.addr} at ${a.at} and ${b.at}`));
 }
 
 for (const status of ["idle", "working", "blocked", "done"]) {
@@ -33,7 +35,7 @@ test("an agent arriving in a calm room comes through the door and moves off it",
   assert.deepEqual(c.leg?.from, [DOOR.x, DOOR.y]);
 });
 
-test("idle agents never stand piled up, and use the whole room", () => {
+test("idle agents never stand piled up, and use the whole floor right of the table", () => {
   for (const n of [4, 8, 13]) {
     let left = 0, all = 0;
     for (let seed = 0; seed < 8; seed++) {
@@ -41,7 +43,7 @@ test("idle agents never stand piled up, and use the whole room", () => {
       for (let t = 0; t < 180_000; t += TICK) {
         plan(chars, list, t);
         assert.deepEqual(piles(chars), [], `${n} agents at ${t}`);
-        for (const c of chars.values()) { all++; if (c.at[0] < ROOM.w / 2) left++; }
+        for (const c of chars.values()) { all++; if (c.at[0] < (200 + ROOM.w) / 2) left++; }
       }
     }
     assert.ok(left / all > 0.3 && left / all < 0.75, `${n} agents spend ${(100 * left / all).toFixed(0)}% of their time on the left`);

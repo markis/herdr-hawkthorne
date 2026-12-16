@@ -2,7 +2,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import Hawkthorne from "../mod/main.js";
 import { HEIGHTS } from "../mod/assets/characters/data.js";
-import { BALL_SPOT, TRASHCAN } from "../mod/room.js";
+import { BALL_SPOT, SEATS, TABLE_DEPTH, TRASHCAN } from "../mod/room.js";
 
 const TICK = 100;
 mock.timers.enable({ apis: ["Date"], now: 0 });
@@ -112,7 +112,7 @@ test("working, blocked and done agents are named; idle ones are not", () => {
   const r = room({ w: "working", b: "blocked", d: "done", i: "idle" });
   r.run(15_000);
   // well apart, so no plate has to give way
-  [["w", 112], ["b", 300], ["d", 450], ["i", 600]].forEach(([id, x]) => { Object.assign(r.char(id), { at: [x, 300], leg: null }); });
+  [["w", 300], ["b", 400], ["d", 500], ["i", 600]].forEach(([id, x]) => { Object.assign(r.char(id), { at: [x, 300], leg: null, slot: null }); });
   r.show({ w: "working", b: "blocked", d: "done", i: "idle" });
   r.run(TICK);
   const shown = labels(r.tree);
@@ -122,8 +122,8 @@ test("working, blocked and done agents are named; idle ones are not", () => {
 test("a blocked agent is drawn over the people in front of it", () => {
   const r = room({ b: "blocked", i: "idle" });
   r.run(15_000);
-  Object.assign(r.char("b"), { at: [112, 268], leg: null });
-  Object.assign(r.char("i"), { at: [115, 320], leg: null });
+  Object.assign(r.char("b"), { at: [380, 268], leg: null });
+  Object.assign(r.char("i"), { at: [383, 320], leg: null });
   r.show({ b: "blocked", i: "idle" });
   r.run(TICK);
   const order = [...elements(r.tree)].map((el) => prop(el, "id")).filter((id) => id?.startsWith("u-"));
@@ -190,4 +190,21 @@ test("a spoken line appears on the timer alone, clear of both heads", () => {
   assert.equal(byId(r.tree, "chat-b"), undefined);
   r.run(3000);
   assert.equal(byId(r.tree, "chat-a"), undefined);
+});
+
+test("the table is drawn over those behind it and under those in front", () => {
+  const all = (status) => Object.fromEntries(SEATS.map((_, i) => [`s${i}`, status(i)]));
+  const r = room(all(() => "working"));
+  r.run(30_000);
+  const statuses = all((i) => (i % 2 ? "working" : "blocked"));
+  r.show(statuses);
+  r.run(1000);
+  const order = [...elements(r.tree)].map((el) => prop(el, "src")?.endsWith("/table.png") ? "table" : prop(el, "id")).filter((id) => id === "table" || id?.startsWith("u-"));
+  const table = order.indexOf("table");
+  assert.ok(table > 0);
+  for (const id of Object.keys(statuses)) {
+    const c = r.char(id);
+    assert.equal(c.leg, null);
+    assert.equal(order.indexOf(`u-${id}`) < table, SEATS[c.slot.i].y < TABLE_DEPTH, `${id} at ${c.at}`);
+  }
 });
