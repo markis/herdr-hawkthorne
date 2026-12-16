@@ -1,0 +1,118 @@
+import { test, mock } from "node:test";
+import assert from "node:assert/strict";
+import StudyRoom from "../mod/main.js";
+import { BALL_SPOT, TRASHCAN } from "../mod/room.js";
+
+const TICK = 100;
+mock.timers.enable({ apis: ["Date"], now: 0 });
+
+/** Every element in a rendered tree. */
+function* elements(el) {
+  if (!el?.calls) return;
+  yield el;
+  for (const [name, ...args] of el.calls) {
+    if (name === "child") yield* elements(args[0]);
+    if (name === "children") for (const kid of args[0]) yield* elements(kid);
+  }
+}
+const prop = (el, name) => el.calls.findLast(([n]) => n === name)?.[1];
+const byId = (tree, id) => [...elements(tree)].find((el) => prop(el, "id") === id);
+const lit = (tree) => [...elements(tree)].some((el) => prop(el, "src")?.endsWith("rave-lights.png"));
+const labels = (tree) => [...elements(tree)].map((el) => prop(el, "child")).filter((c) => typeof c === "string");
+
+/** The view in a 1392×300 pane (2×), redrawn only when its own timer asks for it. */
+function room(statuses) {
+  const view = new StudyRoom();
+  let tickFn = null, dirty = true, now = Date.now();
+  const cx = {
+    focus_handle: () => ({ focus() {} }), spawn() {}, notify: () => { dirty = true; },
+    timer: { every: (_ms, fn) => { tickFn = fn; return { cancel: () => { tickFn = null; } }; } },
+  };
+  const show = (next) => {
+    globalThis.herdr = { agents: Object.entries(next).map(([address, status]) => ({ address, status, title: address })) };
+    dirty = true;
+  };
+  const r = { view, tree: null, redraws: 0, show, char: (a) => view.chars.get(a) };
+  const draw = () => { if (dirty) { dirty = false; r.redraws++; r.tree = view.render(cx); } };
+  /** Runs the clock; calls each() after every tick. */
+  r.run = (ms, each) => {
+    for (const end = now + ms; now < end;) {
+      now += TICK;
+      mock.timers.setTime(now);
+      tickFn?.(cx);
+      draw();
+      each?.(now);
+    }
+  };
+  view.init({}, cx);
+  view.pw = 1392; view.ph = 300;
+  show(statuses);
+  draw();
+  return r;
+}
+
+test("a settled worker costs about two redraws a second", () => {
+  const r = room({ a: "working" });
+  r.run(15_000);
+  r.redraws = 0;
+  r.run(60_000);
+  assert.ok(r.redraws > 60 && r.redraws <= 125, `${r.redraws} redraws a minute`);
+});
+
+test("a rave lasts 9 s, then stays over while the same agents are done", () => {
+  const r = room({ a: "done", b: "done", c: "done" });
+  let ms = 0;
+  r.run(60_000, () => { if (lit(r.tree)) ms += TICK; });
+  assert.ok(Math.abs(ms - 9000) <= 2 * TICK, `lights on for ${ms} ms`);
+});
+
+test("a new trio of finished agents starts another rave", () => {
+  const r = room({ a: "done", b: "done", c: "done" });
+  r.run(20_000);
+  r.show({ a: "done", b: "done", c: "working" });
+  r.run(1000);
+  assert.equal(lit(r.tree), false);
+  r.show({ a: "done", b: "done", c: "done" });
+  r.run(1000);
+  assert.equal(lit(r.tree), true);
+});
+
+test("everyone in a rave keeps dancing frame by frame", () => {
+  const r = room({ a: "done", b: "done", c: "done", d: "idle" });
+  r.run(700);
+  const c = r.char("d");
+  Object.assign(c, { leg: null, phase: "stand", next: Date.now() + 60_000 });
+  // the others stand still, so only the idle dancer can ask for frames
+  for (const id of ["a", "b", "c"]) Object.assign(r.char(id), { leg: null, path: null, phase: "stand" });
+  r.redraws = 0;
+  r.run(4000);
+  assert.ok(r.redraws >= 18, `${r.redraws} redraws in 4 s of dancing`);
+});
+
+test("the paper ball is drawn at the hand, then flies to the can on the timer alone", () => {
+  const r = room({ a: "idle" });
+  const c = r.char("a");
+  Object.assign(c, { at: [BALL_SPOT.x, BALL_SPOT.y], leg: null, phase: "ball", stage: 0, stageAt: Date.now() });
+  const seen = [];
+  r.run(4000, (now) => {
+    const ball = byId(r.tree, "ball-a");
+    if (ball) seen.push({ now, left: prop(ball, "left"), moves: ball.calls.filter(([n]) => n === "transition").map(([, p]) => p) });
+  });
+  assert.equal(seen[0].left, BALL_SPOT.x * 2);
+  assert.ok(seen.every((b) => b.moves.includes("left") && b.moves.includes("top")), "transition declared from the first draw");
+  const flight = seen.find((b) => b.left !== seen[0].left);
+  assert.ok(flight && flight.now - seen[0].now <= 2 * TICK, "in flight within two ticks");
+  assert.ok(Math.abs(flight.left - (TRASHCAN.x + 6) * 2) <= 30);
+  assert.equal(byId(r.tree, "ball-a"), undefined);
+});
+
+test("working, blocked and done agents are named; idle ones are not", () => {
+  const r = room({ w: "working", b: "blocked", d: "done", i: "idle" });
+  r.run(15_000);
+  // well apart, so no plate has to give way
+  [["w", 112], ["b", 300], ["d", 450], ["i", 600]].forEach(([id, x]) => { Object.assign(r.char(id), { at: [x, 300], leg: null }); });
+  r.show({ w: "working", b: "blocked", d: "done", i: "idle" });
+  r.run(TICK);
+  const shown = labels(r.tree);
+  assert.deepEqual(["w", "b", "d", "i"].map((id) => shown.includes(id)), [true, true, true, false]);
+});

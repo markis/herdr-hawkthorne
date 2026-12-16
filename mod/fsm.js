@@ -1,12 +1,12 @@
-// Character choreography: deterministic cast assignment, slot claims, walking
+// Character choreography: slot claims, walking
 // legs and idle decisions. All state lives in the chars Map the View owns; a
 // leg is { from, to, t0, t1, hop } and the feet point transitions natively to
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
 import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS } from "./room.js";
-import { CAST } from "./assets/characters/data.js";
 
 const SPEED = 62; // px per second
+const DANCE = 4600; // ms of celebration once a finished character is in place
 
 // The couches' footprint on the floor: no walking straight across it. Going
 // behind the couch means going around its left end (the right side is wall).
@@ -27,27 +27,15 @@ function crossesCouch(a, b) {
  *  straight line would walk over them. */
 function waypoints(a, b) {
   if (!crossesCouch(a, b)) return [b];
-  if (a[1] <= 262 && b[1] >= 306) return [[476, 262], [476, 306], b]; // behind → front
-  if (a[1] >= 306 && b[1] <= 262) return [[476, 306], [476, 262], b]; // front → behind
-  return [b];
+  // an end level with the couch is already left of it and needs no corner
+  const corners = [a, b].filter(([, y]) => y <= 262 || y >= 306).map(([, y]) => [476, y <= 262 ? 262 : 306]);
+  return [...corners, b];
 }
 
 export function hash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
-}
-
-/** Deterministic agent -> character map (hash-probing on collisions). */
-export function assignCast(addrs) {
-  const out = {}, used = new Set();
-  for (const a of addrs) {
-    let i = hash(a) % CAST.length, tries = 0;
-    while (used.has(CAST[i][0]) && tries < CAST.length) { i = (i + 1) % CAST.length; tries++; }
-    out[a] = CAST[i][0];
-    used.add(CAST[i][0]);
-  }
-  return out;
 }
 
 export function newChar(addr, now) {
@@ -60,7 +48,17 @@ export function newChar(addr, now) {
 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
+/** Stop a walk in progress where the character is on screen at `now`. */
+function halt(c, now) {
+  if (!c.leg) return;
+  const { from, to, t0, t1 } = c.leg;
+  const p = Math.min(1, (now - t0) / (t1 - t0));
+  c.at = [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p];
+  c.leg = null;
+}
+
 export function startLeg(c, to, after, now, hop = false) {
+  halt(c, now);
   // keep every walk inside the padded floor, and route around the couches
   const target = [Math.max(70, Math.min(615, to[0])), to[1]];
   const stops = hop ? [target] : waypoints(c.at, target);
@@ -100,16 +98,14 @@ export function transition(chars, c, status, now) {
   c.stage = 0;
   c.ball = null;
   c.path = null; // a status change cancels any routed walk in progress
+  halt(c, now);
   if (status === "working") {
     const s = claimSeat(chars, c);
     startLeg(c, [s.x, s.y], "stand", now); // no furniture yet: working characters stand at their spots
   } else if (status === "blocked") {
-    c.leg = null; // stand up where they are; a study-zone spot stays claimed
-    c.phase = "blocked";
+    c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
   } else if (status === "done") {
     c.slot = null;
-    c.leg = null;
-    c.doneAt = now + 4600;
     // step away to a clear spot first, then celebrate — the freed spot can be
     // re-claimed at once, and nobody should dance on top of its new owner
     for (let k = 0; k < 6; k++) {
@@ -121,9 +117,9 @@ export function transition(chars, c, status, now) {
       }
     }
     c.phase = "dance";
+    c.doneAt = now + DANCE;
   } else { // idle: leave the study zone, decide soon
     c.slot = c.slot?.type === "seat" ? null : c.slot;
-    c.leg = null;
     c.phase = "stand";
     c.next = now + 900;
   }
@@ -319,6 +315,9 @@ export function plan(chars, list, now) {
           c.stage = 0;
           c.stageAt = now;
           break;
+        case "dance":
+          c.doneAt = now + DANCE;
+          break;
         default:
           c.next = now + 4000;
       }
@@ -329,7 +328,7 @@ export function plan(chars, list, now) {
       if (c.stage === 0 && now >= c.stageAt + stageDur(c)) {
         c.stage = 1;
         c.stageAt = now;
-        const made = hash(c.addr + "t") % 5 < 3; // launch the paper ball at (or near) the can
+        const made = hash(`${c.addr}t${c.mood}`) % 5 < 3; // launch the paper ball at (or near) the can
         c.made = made;
         c.ball = {
           x0: c.at[0], y0: c.at[1] - 34,
@@ -360,6 +359,12 @@ export function plan(chars, list, now) {
         c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now);
     if (a.status === "done" && c.phase === "dance" && now >= c.doneAt) c.phase = "stand";
   }
+  // after every status change is in, so a table freed this round is seen whatever the list order
+  for (const c of chars.values()) {
+    if (c.status !== "working" || c.slot?.type === "seat" || taken(chars, c, "seat").size >= SEATS.length) continue;
+    const s = claimSeat(chars, c);
+    startLeg(c, [s.x, s.y], "stand", now);
+  }
 }
 
 /** The pose a character shows now. */
@@ -376,6 +381,18 @@ export function poseFor(c, now) {
     case "ball": return c.stage === 0 ? "acquire" : c.stage === 1 ? "throw" : (c.made ? "dance" : "depressed");
     default: return "idle";
   }
+}
+
+/** Where a thrown ball is: "hand" (just drawn there), "air" (flying to its end) or "down". */
+export function ballState(b, now) {
+  return now - b.t0 < 90 ? "hand" : now < b.t1 ? "air" : "down";
+}
+
+/** Runs the rave in `r` ({ count, until }): the third finished agent sets off 9 s of it. */
+export function raving(r, doneCount, now) {
+  if (doneCount >= 3 && r.count < 3) r.until = now + 9000;
+  r.count = doneCount;
+  return now < r.until;
 }
 
 /** The next staged moment of a staged activity, for the tick's signature. */

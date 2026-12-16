@@ -1,0 +1,83 @@
+import { before, test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { crop, flipH, readPng } from "../tools/png.mjs";
+import { roomBack, roomTables } from "../mod/room.js";
+import { body } from "../mod/sprites.js";
+
+const ROOT = join(import.meta.dirname, "..");
+let assets;
+
+before(() => {
+  const HOME = mkdtempSync(join(tmpdir(), "hsr-"));
+  for (const tool of ["extract-frames", "bake-room"]) execFileSync(process.execPath, [join(ROOT, `tools/${tool}.mjs`)], { env: { ...process.env, HOME } });
+  assets = join(HOME, ".config/herdr-app/mods/hawkthorne-study-room/assets");
+});
+
+const px = (img, x, y) => [...img.rgba.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
+const pngs = () => readdirSync(assets, { recursive: true }).filter((f) => f.endsWith(".png")).map((f) => [f, readPng(join(assets, f))]);
+
+test("every baked image has a transparent border", () => {
+  for (const [name, img] of pngs()) {
+    const { width: w, height: h } = img;
+    for (let x = 0; x < w; x++) assert.ok(!px(img, x, 0)[3] && !px(img, x, h - 1)[3], name);
+    for (let y = 0; y < h; y++) assert.ok(!px(img, 0, y)[3] && !px(img, w - 1, y)[3], name);
+  }
+});
+
+test("transparent pixels beside the art carry its colour, not white or black", () => {
+  for (const [name, img] of pngs()) {
+    const { width: w, height: h } = img;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (px(img, x, y)[3]) continue;
+      const near = [];
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) {
+        for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) if (px(img, nx, ny)[3]) near.push(px(img, nx, ny));
+      }
+      if (!near.length) continue;
+      px(img, x, y).slice(0, 3).forEach((v, k) => {
+        const c = near.map((n) => n[k]);
+        assert.ok(v >= Math.min(...c) && v <= Math.max(...c), `${name} at ${x},${y}`);
+      });
+    }
+  }
+});
+
+test("every room image the mod draws is baked from the repo", () => {
+  const drawn = [...roomBack(1), ...roomTables(1)].flatMap(sources);
+  assert.ok(drawn.length > 5);
+  for (const src of [...drawn, "room/laptop.png", "room/rave-lights.png"]) readPng(join(assets, src.split("/assets/").at(-1)));
+});
+
+test("the right wall's baseboard mirrors the left one", () => {
+  const room = crop(readPng(join(assets, "room/room.png")), 1, 1, 696, 336);
+  const tiles = readPng(join(ROOT, "assets-src/room/greendale-interior.png"));
+  const tile = flipH(crop(tiles, (26 % 11) * 24, Math.floor(26 / 11) * 24, 24, 24)); // gid 27, mirrored in the map
+  const at = crop(room, 27 * 24, 10 * 24, 24, 24);
+  for (let i = 0; i < 24 * 24; i++) if (tile.rgba[i * 4 + 3] === 255) assert.deepEqual([...at.rgba.subarray(i * 4, i * 4 + 4)], [...tile.rgba.subarray(i * 4, i * 4 + 4)]);
+});
+
+/** Every image under an element, with the box that clips it. */
+function images(el, clip = null) {
+  const get = (name) => el.calls.findLast(([n]) => n === name)?.[1];
+  const box = { src: get("src"), left: get("left"), top: get("top"), w: get("w"), h: get("h") };
+  if (box.src) return [{ ...box, clip }];
+  const inner = el.calls.some(([n]) => n === "overflow_hidden") ? box : clip;
+  return el.calls.flatMap(([n, a]) => (n === "child" ? [a] : n === "children" ? a : [])).filter((k) => k?.calls).flatMap((k) => images(k, inner));
+}
+const sources = (el) => images(el).map((i) => i.src);
+
+test("the border of every image is clipped off at any scale", () => {
+  for (const s of [1, 1.29, 2, 2.03]) {
+    const all = [...roomBack(s), ...roomTables(s), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
+    assert.ok(all.length >= 12);
+    for (const i of all) {
+      assert.ok(i.clip, `${i.src} is clipped`);
+      assert.ok(i.left <= -1 && i.top <= -1, i.src);
+      assert.ok(i.left + i.w >= i.clip.w + 1 && i.top + i.h >= i.clip.h + 1, i.src);
+    }
+  }
+});

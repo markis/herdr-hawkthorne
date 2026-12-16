@@ -1,0 +1,45 @@
+// Preload for `node --test`: stubs the host modules and generated assets the mod imports.
+import { registerHooks } from "node:module";
+
+const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
+  "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
+
+const pose = (n, fps) => ({ both: { frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps } });
+const POSES = { idle: pose(1, 0), walk: pose(4, 6.25), climb: pose(2, 6.25), dance: pose(5, 5), acquire: pose(1, 0), throw: pose(1, 0), depressed: pose(1, 0) };
+
+// Elements record their builder calls as [name, ...args] in `.calls`.
+const GPUI = `
+  const node = (calls = []) => {
+    const el = new Proxy({}, { get: (_, name) => name === "calls" ? calls
+      : name === "when" ? (on, fn) => (on ? fn(el) : el)
+      : (...args) => { calls.push([name, ...args]); return el; } });
+    return el;
+  };
+  export const div = () => node();
+  export const image = (src) => node([["src", src]]);
+  export class View {}`;
+
+// The live data comes from globalThis.herdr, which a test sets.
+const HERDR = `
+  export const agents = () => globalThis.herdr.agents;
+  export const theme = () => ({});
+  export const window = () => ({ visible: true });
+  export const checking = () => false;
+  export const shared = () => undefined;
+  export const setShared = () => {};
+  export const run = () => {};
+  export const nextCommand = () => new Promise(() => {});`;
+
+const STUBS = {
+  "gpui-kit": GPUI,
+  "herdr": HERDR,
+  "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const CHARS = ${JSON.stringify(Object.fromEntries(CAST.map(([k]) => [k, POSES])))};`,
+};
+
+registerHooks({
+  resolve(specifier, context, next) {
+    const key = specifier.endsWith("/assets/characters/data.js") ? "data.js" : specifier;
+    if (!Object.hasOwn(STUBS, key)) return next(specifier, context);
+    return { url: `data:text/javascript,${encodeURIComponent(STUBS[key])}`, format: "module", shortCircuit: true };
+  },
+});

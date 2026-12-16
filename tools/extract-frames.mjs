@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { readPng, writePng, crop } from "./png.mjs";
+import { readPng, writePng, crop, bordered } from "./png.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))); // the project dir
 const SRC = join(ROOT, "assets-src");
@@ -79,7 +79,7 @@ for (const name of CAST) {
         if (seen.has(key)) continue;
         seen.add(key);
         if (c < 1 || c > 12 || r < 1 || r > 16) throw new Error(`${name}: cell ${c},${r} out of bounds`);
-        writePng(join(OUT, name, `${key}.png`), crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME));
+        writePng(join(OUT, name, `${key}.png`), bordered(crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME)));
       }
     }
   }

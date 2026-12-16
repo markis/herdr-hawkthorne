@@ -185,5 +185,25 @@ export function composite(dst, src, x, y) {
   return dst;
 }
 
+/** An image ready for the mod: a 1px transparent border, and transparent pixels
+ *  beside the art given its colour, so smoothing at an edge blends in nothing else. */
+export function bordered(img) {
+  const w = img.width + 2, h = img.height + 2;
+  const out = composite(blank(w, h), img, 1, 1), src = out.rgba.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (src[(y * w + x) * 4 + 3]) continue;
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy, i = (ny * w + nx) * 4;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || !src[i + 3]) continue;
+      for (let k = 0; k < 3; k++) sum[k] += src[i + k];
+      n++;
+    }
+    if (n) out.rgba.set(sum.map((v) => Math.round(v / n)), (y * w + x) * 4);
+  }
+  return out;
+}
+
 /** A blank RGBA image */
 export const blank = (w, h) => ({ width: w, height: h, rgba: new Uint8Array(w * h * 4) });

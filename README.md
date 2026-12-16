@@ -34,7 +34,9 @@ whenever no live agents exist.
   - `extract-frames.mjs` — crops 48×48 character cells per pose and writes
     `data.js` + `manifest.json` into the mod
   - `bake-room.mjs` — composes the room background from the tmx tile layers
-    (with the back wall pushed one tile row further back) and prepares props
+    (with the back wall pushed one tile row further back) and prepares props.
+    Every baked image gets a 1px transparent border that `mod/picture.js` clips
+    off, so Herdr's smoothing has no neighbouring image to pick up
   - `sit-poses.mjs`, `png.mjs` — the composed-sit experiment and the
     dependency-free PNG codec
 - `PROMPT.md` — the original build brief
@@ -49,6 +51,14 @@ whenever no live agents exist.
 herdr-app hot-reloads the mod on every file save, so editing files directly
 in `~/.config/herdr-app/mods/hawkthorne-study-room/` gives instant feedback;
 copy changes back into `mod/` to commit them.
+
+## Test
+
+```sh
+node --import ./test/setup.mjs --test test/*.test.mjs
+```
+
+Runs the mod's logic under plain Node with the host modules stubbed.
 
 ## Licensing
 

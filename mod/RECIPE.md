@@ -15,10 +15,10 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - New agents enter through the door; agents that close leave and free their
   seat or cushion
 
-Each agent keeps one character (deterministic by agent address): the study
-group first — Jeff, Britta, Abed, Troy, Annie, Shirley, Pierce — then Dean
-Pelton, Chang, Leonard, Garrett, Fat Neil and Vicki. More agents than seats?
-Latecomers stand by the table.
+Each agent keeps one character for as long as it is present, picked from the
+13-strong cast by its address (the next unused one if that is taken; repeats
+beyond 13). More agents than tables? Latecomers wait on the floor and take the
+next table that frees up.
 
 ## Using it
 
@@ -42,8 +42,13 @@ Open it via Settings → Layouts → **Study Room F**, or
 - `room.js` — room geometry (from `studyroom.tmx`), seats/cushions/waypoint
   slots, the layered scene (background → back seats → table → front seats)
 - `sprites.js` — stacked-frame sprite bodies (only the current frame is
-  visible; opacity toggling advances walks at ~6 fps without extra redraws)
-- `fsm.js` — deterministic cast assignment, slot claims, walking legs
+  visible). Every frame change redraws the window, so the working loop runs at
+  2 fps; walks and dances keep the game's speed
+- `plates.js` — nameplates for blocked, working and done agents (idle ones are
+  named in their tooltip); where two would overlap, the more urgent one shows
+- `cast.js` — who plays whom: one character per agent while it is present
+- `picture.js` — draws every image, clipping off the 1px border the tools add
+- `fsm.js` — slot claims, walking legs
   (native left/top transitions, the world-of-codecraft pattern), idle choices
 - `demo.js` — the demo cast
 - `assets/` — extracted 48×48 character frames + manifest, the baked room,
@@ -51,11 +56,12 @@ Open it via Settings → Layouts → **Study Room F**, or
 
 Movement is slot choreography, not physics: native GPUI transitions carry the
 characters between named spots (feet-point anchors, per world-of-codecraft),
-one 100 ms data timer runs only while a character is walking or dancing, and
-everything pauses when the window is hidden. Phase 1 findings, as recorded:
+one 100 ms timer runs while the window is visible and redraws only when
+something on show changes. Phase 1 findings, as recorded:
 
 - Click-to-focus: `run("agent.focus", { terminal })` (per world-of-codecraft).
-- Scaling: the room scales to fill the pane's full width (`fitScale`), snapping
+- Scaling: the room scales to fill the pane's width (`fitScale`), capped so a
+  blocked worker's `!` fits the height (wide panes get side margins), snapping
   to a whole multiple (1×–3×) when within 12% of one so pixels stay square;
   otherwise it scales fractionally to the exact width. A short pane crops the
   wall, never the floor (bottom-anchored).

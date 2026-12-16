@@ -1,0 +1,21 @@
+// Who plays whom: each agent's character, kept on its record as c.char for as
+// long as the agent is present.
+
+import { CAST } from "./assets/characters/data.js";
+import { hash } from "./fsm.js";
+
+/** Cast the characters that have no part yet; nobody already cast changes. */
+export function assignCast(chars) {
+  const all = [...chars.values()];
+  const used = new Set(all.map((c) => c.char));
+  const cast = (c, i) => { c.char = CAST[i][0]; used.add(c.char); };
+  const home = (c) => hash(c.addr) % CAST.length;
+  // hashed characters first, so a collision never takes another newcomer's
+  for (const c of all) if (!c.char && !used.has(CAST[home(c)][0])) cast(c, home(c));
+  for (const c of all) {
+    if (c.char) continue;
+    let i = home(c), tries = 0;
+    while (used.has(CAST[i][0]) && tries < CAST.length) { i = (i + 1) % CAST.length; tries++; }
+    cast(c, i);
+  }
+}
