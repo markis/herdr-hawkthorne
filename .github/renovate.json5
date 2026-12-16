@@ -1,0 +1,57 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  extends: ["config:recommended"],
+
+  // The tool pins in .config/mise.toml, the hk version that .config/hk.pkl
+  // repeats, and the actions in .github/workflows.
+  enabledManagers: ["mise", "custom.regex", "github-actions"],
+
+  // GitHub merges each PR once the checks required by the "main" ruleset
+  // (lint, test) pass.
+  platformAutomerge: true,
+
+  customManagers: [
+    {
+      description: "The hk release that .config/hk.pkl loads its schema from",
+      customType: "regex",
+      managerFilePatterns: ["/^\\.config/hk\\.pkl$/"],
+      matchStrings: [
+        "package://github\\.com/jdx/hk/releases/download/v(?<currentValue>[^/]+)/hk@[^#]+#",
+      ],
+      depNameTemplate: "hk",
+      packageNameTemplate: "jdx/hk",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+  ],
+
+  packageRules: [
+    {
+      description: "Automerge all tool pin updates when CI is green",
+      matchManagers: ["mise", "custom.regex"],
+      automerge: true,
+      automergeType: "pr",
+      // The repository is squash-merge only.
+      automergeStrategy: "squash",
+    },
+    {
+      description: "Automerge GitHub Actions updates when CI is green; major bumps stay manual",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      automerge: true,
+      automergeType: "pr",
+      automergeStrategy: "squash",
+    },
+    {
+      description: "Group GitHub Actions updates to keep PR noise down",
+      matchManagers: ["github-actions"],
+      groupName: "github actions",
+    },
+    {
+      description: "Bump hk in mise.toml and hk.pkl together",
+      matchDepNames: ["hk"],
+      groupName: "hk",
+    },
+  ],
+}
