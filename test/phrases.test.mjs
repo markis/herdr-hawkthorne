@@ -34,7 +34,7 @@ test("anyone can tell Leonard to shut up, except Leonard", () => {
 });
 
 test("two characters without lines just chat", () => {
-  assert.equal(script("annie", "vicki", 1), null);
+  assert.equal(script("fatneil", "vicki", 1), null);
 });
 
 /** Runs a room of idle, cast agents; calls each(chars, t) every tick. */
