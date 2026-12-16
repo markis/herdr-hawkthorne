@@ -85,6 +85,9 @@ mise x -- hk fix --all                # apply the fixes the linters can make
 `--legacy` installs a hook script, which every Git runs. Git before 2.54, such as
 Apple's, silently skips the newer kind.
 
+GitHub Actions runs the same linters, and the tests, on every push and pull request
+to `main`.
+
 ## Licensing
 
 The code in this repo is under the [MIT License](LICENSE). That does not cover
