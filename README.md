@@ -4,7 +4,7 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
 A [herdr-app](https://herdr.dev) mod, named after the game but not the game itself.
 
-![Study Room F: four agents around the study table, two of them blocked under red exclamation marks, and two idle ones on the floor](docs/screenshot.png)
+![Study Room F: Jeff stands at the study table under a red exclamation mark, with Abed and Shirley beside him. Troy has straightened the crooked painting, which opened the secret passage, and Britta, Annie and Pierce are by the couches](docs/screenshot.png)
 
 *Demo mode. Artwork © [Project Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey)
 contributors, CC BY-NC.*
