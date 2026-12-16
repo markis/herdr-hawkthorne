@@ -4,8 +4,10 @@
 import { CAST } from "./assets/characters/data.js";
 import { hash } from "./fsm.js";
 
-/** Cast the characters that have no part yet; nobody already cast changes. */
-export function assignCast(chars) {
+/** Cast the characters that have no part yet; nobody already cast changes.
+ *  A demo agent says whom it `plays`. */
+export function assignCast(chars, people = []) {
+  for (const { address, plays } of people) if (plays) chars.get(address).char ??= plays;
   const all = [...chars.values()];
   const used = new Set(all.map((c) => c.char));
   const cast = (c, i) => { c.char = CAST[i][0]; used.add(c.char); };

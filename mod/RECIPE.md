@@ -46,8 +46,9 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
   has none
 - **Hover** for the agent's title, character and status
 - **D** (with the strip focused) or the command palette's
-  *Hawkthorne: toggle demo mode* — six demo agents cycle through all four
-  states; demo also runs automatically whenever no live agents exist
+  *Hawkthorne: toggle demo mode* — the study group, as seven demo agents, cycles
+  through all four states; demo also runs automatically whenever no live agents
+  exist
 
 ## How it was built
 

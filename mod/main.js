@@ -4,7 +4,7 @@
 // table, blocked = standing hop with a pulsing "!", done = a brief celebratory
 // dance, idle = couches, wandering and hanging out. Click a
 // character to focus their agent's pane; hover for details. With no live
-// agents (or demo mode on), six demo agents keep the room alive.
+// agents (or demo mode on), the study group keeps the room alive.
 //
 // Movement is the pattern world-of-codecraft ships: a zero-size feet point with
 // an always-declared native transition, frames stacked and toggled by opacity,
@@ -185,7 +185,7 @@ export default class Hawkthorne extends View {
 
     advance(this.scene, now, demo);
     plan(this.chars, people, now);
-    assignCast(this.chars);
+    assignCast(this.chars, people);
     direct(this.chars, this.scene, now);
     if (!demo) this.publish(cx);
 
