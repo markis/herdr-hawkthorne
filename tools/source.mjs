@@ -13,7 +13,7 @@ if (!existsSync(GAME)) {
 export const STUDY_ROOM = join(GAME, "maps/studyroom.tmx");
 export const TILESET = join(GAME, "images/tilesets/greendale-interior.png");
 export const ANIMATIONS = join(GAME, "character_map.json");
-export const sheet = (name) => join(GAME, `images/characters/${name}/base.png`);
+export const sheet = (name, costume = "base") => join(GAME, `images/characters/${name}/${costume}.png`);
 export const character = (name) => join(GAME, `characters/${name}.json`);
 export const COMPUTER = join(GAME, "images/scanning/computer.png");
 export const PAINTING = join(GAME, "images/hiddendoor/painting.png");

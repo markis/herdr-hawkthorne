@@ -110,13 +110,13 @@ test("every character has a 22px face", () => {
   for (const [name, img] of faces) assert.deepEqual([img.width, img.height], [24, 24], name);
 });
 
-test("a napper is drawn lying down, with nothing above them", async () => {
+test("a napper is drawn lying down, with nothing above them but a hat", async () => {
   const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?naps");
   for (const [name, poses] of Object.entries(CHARS)) {
     for (const [c, r] of Object.values(poses.dead).flatMap((t) => t.frames)) {
       const img = readPng(join(assets, `characters/${name}/${c}_${r}.png`));
       const top = [...Array(img.height).keys()].find((y) => [...Array(img.width).keys()].some((x) => px(img, x, y)[3]));
-      assert.ok(img.height - 1 - top <= 27, `${name} ${c},${r} is ${img.height - 1 - top}px tall`);
+      assert.ok(img.height - 1 - top <= (name.endsWith("-potion") ? 34 : 27), `${name} ${c},${r} is ${img.height - 1 - top}px tall`);
     }
   }
 });
