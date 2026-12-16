@@ -51,6 +51,7 @@ export const BALL_SPOT = { x: 565, y: 320 };
 export const BOARD_SPOTS = [[290, 262], [380, 262], [485, 258], [335, 320]];
 export const COUCH = { x: 500, y: 271, w: 70, h: 35 }; // two couch2s side by side
 export const CUSHIONS = [{ x: 535, y: 290 }, { x: 605, y: 290 }];
+export const COUCH_SPOTS = [[552, 288], [516, 288], [588, 288], [624, 288]]; // standing on them
 
 // Where characters stand: [x, y], a dancer's width apart, to the right of the
 // study table and with a gap that keeps the door clear.
@@ -70,17 +71,19 @@ export const PASSAGE_SPOT = [380, 246];
 // Where the monkey's pursuer gives up, by the vent.
 export const CHASE_SPOT = [70, 312];
 
-/** Background props: the tile room, the painting, the passage if it is `open`, the trash can, and the couches. */
+/** Background props: the tile room, the painting, and the passage if it is `open`. */
 export function roomBack(s, open) {
   return [
     picture(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
     picture(`${ART}/painting-${open ? "straight" : "crooked"}.png`, PAINTING.x * 2, PAINTING.y * 2, PAINTING.w, PAINTING.h, s / 2),
     ...(open ? [picture(`${ART}/passage.png`, PASSAGE.x, PASSAGE.y, PASSAGE.w, PASSAGE.h, s)] : []),
-    picture(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s),
-    picture(`${ART}/couch2.png`, COUCH.x, COUCH.y, COUCH.w, COUCH.h, s),
-    picture(`${ART}/couch2.png`, COUCH.x + COUCH.w, COUCH.y, COUCH.w, COUCH.h, s),
   ];
 }
+
+/** The trash can and the couches, which people can be behind; the line their feet are above then. */
+export const CAN_DEPTH = TRASHCAN.y + 17, COUCH_DEPTH = COUCH.y + COUCH.h;
+export const trashcan = (s) => [picture(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s)];
+export const couches = (s) => [0, COUCH.w].map((dx) => picture(`${ART}/couch2.png`, COUCH.x + dx, COUCH.y, COUCH.w, COUCH.h, s));
 
 /** The study table with its computer. */
 export const studyTable = (s) => [

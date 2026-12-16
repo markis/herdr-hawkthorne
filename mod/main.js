@@ -4,7 +4,7 @@
 // table, blocked = standing hop with a pulsing "!", done = a brief celebratory
 // dance, idle = couches, wandering and hanging out. Click a
 // character to focus their agent's pane; hover for details. With no live
-// agents (or demo mode on), six demo agents keep the room alive.
+// agents (or demo mode on), the study group keeps the room alive.
 //
 // Movement is the pattern world-of-codecraft ships: a zero-size feet point with
 // an always-declared native transition, frames stacked and toggled by opacity,
@@ -12,15 +12,16 @@
 
 import { View, div } from "gpui-kit";
 import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
-import { ROOM, TABLE_DEPTH, BANG_TOP, roomBack, smoke, studyTable, fitScale } from "./room.js";
+import { ROOM, TABLE_DEPTH, BANG_TOP, CAN_DEPTH, COUCH, COUCH_DEPTH, couches, roomBack, smoke, studyTable, trashcan, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
 import { everyone } from "./people.js";
 import { PLATE, named, plateAt } from "./plates.js";
+import { direct } from "./acts.js";
 import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
-import { plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
+import { onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
 const ART = "mods/hawkthorne/assets";
@@ -60,7 +61,7 @@ export default class Hawkthorne extends View {
 
   /** The pose on show: a rave pulls every idle and done character into the dance. */
   pose(a, c, now) {
-    const joins = now < this.rave.until && !c.leg && (a.status === "idle" || a.status === "done") && c.phase !== "ball";
+    const joins = now < this.rave.until && !c.leg && (a.status === "idle" || a.status === "done") && c.phase !== "ball" && c.phase !== "act";
     return joins ? "dance" : poseFor(c, now);
   }
 
@@ -72,7 +73,7 @@ export default class Hawkthorne extends View {
       const c = this.chars.get(a.address);
       const pose = this.pose(a, c, now);
       const k = frameAt(c.char, pose, c.dir, now);
-      const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar");
+      const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
       const staged = stageDue(c, now);
       s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${speech(c, now) ?? ""};`;
     }
@@ -106,7 +107,7 @@ export default class Hawkthorne extends View {
     const pose = this.pose(a, c, now);
     const k = frameAt(c.char, pose, c.dir, now);
     // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
-    const pos = !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
+    const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[c.char]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
     const dur = c.leg ? Math.max(16, c.leg.t1 - now) : 16;
     const P = (v) => Math.round(v * s);
 
@@ -183,8 +184,9 @@ export default class Hawkthorne extends View {
     const people = demo ? demoAgents(now) : live;
 
     advance(this.scene, now, demo);
-    plan(this.chars, people, now, this.scene);
-    assignCast(this.chars);
+    plan(this.chars, people, now);
+    assignCast(this.chars, people);
+    direct(this.chars, this.scene, now);
     if (!demo) this.publish(cx);
 
     const partying = raving(this.rave, people.filter((p) => p.status === "done").length, now);
@@ -203,10 +205,11 @@ export default class Hawkthorne extends View {
 
     const drawn = new Set();
     this.waiting = false;
-    const front = [{ el: div().absolute().left(0).top(0).children(studyTable(s)), rank: 0, yy: TABLE_DEPTH }];
+    const prop = (pictures, yy) => ({ el: div().absolute().left(0).top(0).children(pictures), rank: 0, yy });
+    const front = [prop(studyTable(s), TABLE_DEPTH), prop(trashcan(s), CAN_DEPTH), prop(couches(s), COUCH_DEPTH)];
     for (const a of people) {
       const c = this.chars.get(a.address);
-      if (c.phase === "away") continue;
+      if (c.hidden) continue;
       drawn.add(a.address);
       if (c.leg && !this.drawn.has(a.address)) this.waiting = true;
       // depth: where they are on screen right now (mid-leg interpolates)
@@ -215,6 +218,8 @@ export default class Hawkthorne extends View {
         const p = Math.min(1, (now - c.leg.t0) / Math.max(1, c.leg.t1 - c.leg.t0));
         yy = c.leg.from[1] + (c.leg.to[1] - c.leg.from[1]) * p;
       }
+      // up on a couch, or jumping onto it: in front of it
+      if (!c.peek && (c.leg?.hop || onFurniture(c.at))) yy = Math.max(yy, COUCH_DEPTH + 1);
       front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && placeOf(c) ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
     }
     this.drawn = drawn;

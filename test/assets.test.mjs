@@ -1,13 +1,13 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
 import { TILESET } from "../tools/source.mjs";
-import { SEATS, roomBack, smoke, studyTable } from "../mod/room.js";
+import { SEATS, couches, roomBack, smoke, studyTable, trashcan } from "../mod/room.js";
 import { body } from "../mod/sprites.js";
 import { poseFor } from "../mod/fsm.js";
 
@@ -50,7 +50,7 @@ test("transparent pixels beside the art carry its colour, not white or black", (
 });
 
 test("every room image the mod draws is baked from the repo", () => {
-  const drawn = [...roomBack(1, false), ...roomBack(1, true), ...studyTable(1)].flatMap(sources);
+  const drawn = [...roomBack(1, false), ...roomBack(1, true), ...studyTable(1), ...trashcan(1), ...couches(1)].flatMap(sources);
   assert.ok(drawn.length > 5);
   for (const src of [...drawn, "room/rave-lights.png", ...[0, 1, 2, 3, 4, 5].flatMap((i) => sources(smoke(i, 1))), ...["empty", "gloat", "spoon"].flatMap((look) => [0, 1, 2].map((i) => `room/monkey-${look}-${i}.png`))]) readPng(join(assets, src.split("/assets/").at(-1)));
 });
@@ -75,7 +75,7 @@ const sources = (el) => images(el).map((i) => i.src);
 
 test("the border of every image is clipped off at any scale", () => {
   for (const s of [1, 1.29, 2, 2.03]) {
-    const all = [...roomBack(s), ...studyTable(s), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
+    const all = [...roomBack(s), ...studyTable(s), ...trashcan(s), ...couches(s), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
     assert.ok(all.length >= 10);
     for (const i of all) {
       assert.ok(i.clip, `${i.src} is clipped`);
@@ -114,8 +114,9 @@ test("a napper is drawn lying down, with nothing above them", async () => {
 
 test("the mod draws every pose that is baked, and bakes every pose it draws", async () => {
   const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?poses");
-  const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked", "open", "close"];
-  const drawn = new Set(["walk"]);
+  const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked"];
+  // the poses in the acts' scripts
+  const drawn = new Set(["walk", ...readFileSync(join(ROOT, "mod/acts.js"), "utf8").matchAll(/(?:pose|gait): "(\w+)"|(?<=\[)"(interact|punch)"/g).map((m) => m[1] ?? m[2])]);
   for (const phase of phases) for (const stage of [0, 1, 2]) for (const now of [0, 650]) {
     for (const status of ["idle", "working"]) for (const i of SEATS.keys()) drawn.add(poseFor({ addr: "t1", leg: null, slot: { type: "seat", i }, made: false, phase, stage, status }, now));
   }

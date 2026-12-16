@@ -1,124 +1,200 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, poseFor } from "../mod/fsm.js";
-import { CHASE_SPOT, PAINTING_SPOT, PASSAGE_SPOT } from "../mod/room.js";
+import { ACTS, direct, start } from "../mod/acts.js";
+import { onFurniture, plan, poseFor, speech } from "../mod/fsm.js";
+import { CHASE_SPOT, COUCH_SPOTS, PAINTING_SPOT, PASSAGE_SPOT } from "../mod/room.js";
 import { advance, monkeyAt, newScene } from "../mod/scene.js";
 
 const TICK = 100, MINUTE = 60_000;
+const CAST = ["troy", "abed", "dean", "leonard", "chang", "jeff"];
 
-/** A room with a scene; runs the clock and calls each() after every tick. */
-function room(n, status, demo = false) {
+/** A room with a show on; runs the clock and calls each() after every tick. */
+function room(n = CAST.length, status = "idle", demo = false) {
   const chars = new Map(), scene = newScene(0), list = Array.from({ length: n }, (_, i) => ({ address: `m${i * 3}`, status }));
-  let now = 0;
-  const run = (ms, each) => {
-    for (const end = now + ms; now < end;) {
-      now += TICK;
-      advance(scene, now, demo);
-      plan(chars, list, now, scene);
-      if (each?.(now) === "stop") return true;
-    }
+  const r = { chars, scene, list, now: 0, char: (who) => [...chars.values()].find((c) => c.char === who) };
+  r.tick = () => {
+    r.now += TICK;
+    advance(scene, r.now, demo);
+    plan(chars, list, r.now);
+    [...chars.values()].forEach((c) => { c.char ??= CAST[Number(c.addr.slice(1)) / 3 % CAST.length]; });
+    direct(chars, scene, r.now);
+  };
+  r.run = (ms, each) => {
+    for (const end = r.now + ms; r.now < end;) { r.tick(); if (each?.(r.now) === "stop") return true; }
     return false;
   };
-  return { chars, scene, list, run };
+  return r;
 }
 
-/** What the one using the passage is up to. */
-const steps = ["open", "enter", "away", "close"];
-const stepOf = (c) => steps.find((step) => step === (c.leg ? c.after : c.phase));
-const explorer = (r) => [...r.chars.values()].find(stepOf);
+/** A room where `name` has just begun, everyone having come to rest first. */
+function playing(name) {
+  const r = room();
+  r.scene.actAt = Infinity;
+  r.run(20_000);
+  for (let tries = 0; tries < 3000; tries++) {
+    r.tick();
+    if (start(name, { chars: r.chars, scene: r.scene, now: r.now, demo: false })) { r.scene.act = name; return r; }
+  }
+  return assert.fail(`${name} never found its players`);
+}
+const players = (r) => [...r.chars.values()].filter((c) => c.act);
 
-test("somebody idle straightens the painting, goes through the passage and tilts it again", () => {
-  const r = room(4, "idle"), seen = [];
-  let opened = 0, closed = 0, wentIn = 0;
-  r.run(40 * MINUTE, (now) => {
-    const c = explorer(r);
-    if (!c) return seen.length && "stop";
-    assert.equal([...r.chars.values()].filter(stepOf).length, 1, "one at a time");
-    const step = stepOf(c);
-    if (seen.at(-1) !== step) seen.push(step);
-    if (r.scene.open && !opened) { opened = now; assert.equal(step, "enter", "opens once it is straight"); }
-    if (step === "away" && !wentIn) { wentIn = now; assert.deepEqual(c.at, PASSAGE_SPOT); }
-    if (step === "close" && !closed) { closed = now; assert.equal(r.scene.puffAt, now, "comes out in a puff of smoke"); }
-    if (!c.leg && (step === "open" || step === "close")) { assert.deepEqual(c.at, PAINTING_SPOT); assert.equal(poseFor(c, now), "climb"); }
-  });
-  assert.deepEqual(seen, steps);
-  assert.ok(closed - wentIn >= 10_000 && closed - wentIn <= 20_000 + TICK, `${closed - wentIn} ms inside`);
-  assert.equal(r.scene.open, false, "shut behind them");
-});
-
-test("nobody leaves their work for the painting", () => {
-  const r = room(4, "working");
-  r.run(60 * MINUTE, () => { assert.ok(!explorer(r)); assert.equal(r.scene.open, false); });
-});
-
-for (const status of ["blocked", "working", "done"]) {
-  test(`an agent that is ${status} comes straight out of the passage, and it shuts`, () => {
-    const r = room(3, "idle");
-    assert.ok(r.run(60 * MINUTE, () => explorer(r)?.phase === "away" && "stop"));
-    const c = explorer(r);
-    r.list.find((a) => a.address === c.addr).status = status;
-    r.run(TICK);
-    assert.notEqual(c.phase, "away");
+for (const name of Object.keys(ACTS)) {
+  test(`${name}: plays to its end and leaves everyone on the floor`, () => {
+    const r = playing(name), began = r.now;
+    assert.ok(r.run(90_000, () => r.scene.act === null && "stop"), "is over within a minute and a half");
+    assert.ok(r.now - began > 2000);
+    for (const c of r.chars.values()) {
+      assert.deepEqual([c.act, c.script, c.hidden, c.peek].map(Boolean), [false, false, false, false], c.char);
+      assert.ok(c.leg || c.phase !== "stand" || (!onFurniture(c.at) && c.at[1] >= 256 && c.at[0] >= 60), `${c.char} at ${c.at}`);
+    }
     assert.equal(r.scene.open, false);
-    r.run(20_000);
-    assert.ok(c.at[1] > 256, `out on the floor, at ${c.at}`);
+  });
+
+  test(`${name}: whoever is called away is in plain sight at once, whenever that is`, () => {
+    for (const status of ["blocked", "working", "done"]) {
+      for (let after = 0; after < 30_000; after += 1300) {
+        const r = playing(name);
+        r.run(after);
+        for (const { addr } of players(r).slice(0, 2)) {
+          r.list.find((a) => a.address === addr).status = status;
+          r.tick();
+          const c = r.chars.get(addr);
+          assert.deepEqual([c.act, c.hidden, c.peek, c.say].map(Boolean), [false, false, false, false], `${c.char} ${status} after ${after} ms`);
+          r.run(15_000);
+          assert.ok(c.at[1] >= 256 && !onFurniture(c.at), `${c.char} ${status} after ${after} ms ends up at ${c.at}`);
+        }
+      }
+    }
   });
 }
 
-test("the passage shuts when whoever is inside is gone", () => {
-  const r = room(3, "idle");
-  assert.ok(r.run(60 * MINUTE, () => explorer(r)?.phase === "away" && "stop"));
-  r.list.splice(r.list.findIndex((a) => a.address === explorer(r).addr), 1);
-  r.run(TICK);
+test("only the idle play, and an act needs enough of them", () => {
+  const r = room(6, "working");
+  r.run(90 * MINUTE, () => assert.equal(players(r).length, 0));
+  const two = room(2);
+  two.scene.actAt = Infinity;
+  two.run(20_000);
+  for (const name of ["lava", "seek"]) assert.equal(start(name, { chars: two.chars, scene: two.scene, now: two.now, demo: false }), false);
+});
+
+test("one act at a time, a few minutes apart, and never the same twice running", () => {
+  const r = room(), seen = [];
+  let ended = 0;
+  r.run(4 * 60 * MINUTE, (now) => {
+    const acts = new Set(players(r).map((c) => c.act));
+    assert.ok(acts.size <= 1, [...acts].join());
+    if (r.scene.act && seen.at(-1)?.act !== r.scene.act) {
+      assert.ok(now - ended >= 4 * MINUTE, `${r.scene.act} ${now - ended} ms after the last`);
+      seen.push({ act: r.scene.act });
+    }
+    if (r.scene.act) ended = now;
+  });
+  assert.ok(seen.length >= 20 && seen.length <= 60, `${seen.length} in four hours`);
+  assert.equal(new Set(seen.map((s) => s.act)).size, Object.keys(ACTS).length, "all of them come round");
+});
+
+test("nobody in an act is drawn into a chat, so every act comes to an end", () => {
+  for (const seed of [0, 977, 5001, 31]) {
+    const r = room(6, "idle", true);
+    r.scene.seed = seed;
+    let began = 0, act = null;
+    r.run(60 * MINUTE, (now) => {
+      if (r.scene.act !== act) { act = r.scene.act; began = now; }
+      assert.ok(!act || now - began < 90_000, `${act} is stuck, seed ${seed}`);
+      for (const c of players(r)) assert.equal(c.leg ? c.after : c.phase, "act", `${c.char} in ${c.act}`);
+    });
+  }
+});
+
+test("demo mode keeps them coming", () => {
+  const r = room(6, "idle", true), seen = new Set();
+  r.run(30 * MINUTE, () => { if (r.scene.act) seen.add(r.scene.act); });
+  assert.equal(seen.size, Object.keys(ACTS).length);
+});
+
+test("every line in an act fits a bubble", () => {
+  const said = new Set();
+  for (const name of Object.keys(ACTS)) {
+    const r = playing(name);
+    r.run(60_000, () => { for (const c of players(r)) { const line = speech(c, r.now); if (line) said.add(line); } return r.scene.act === null && "stop"; });
+  }
+  assert.ok(said.size >= 8);
+  for (const line of said) assert.ok(line.split("\n").length <= 2 && line.split("\n").every((row) => row.length <= 16), JSON.stringify(line));
+});
+
+test("passage: straighten the painting, go in, come out in smoke and tilt it again", () => {
+  const r = playing("passage"), [c] = players(r), seen = [];
+  const note = (what) => { if (seen.at(-1) !== what) seen.push(what); };
+  r.run(60_000, (now) => {
+    if (c.act !== "passage") return "stop";
+    if (!c.leg && poseFor(c, now) === "climb") { assert.deepEqual(c.at, PAINTING_SPOT); note(r.scene.open ? "tilting" : "straightening"); }
+    if (c.hidden) { assert.deepEqual(c.at, PASSAGE_SPOT); assert.ok(r.scene.open); note("inside"); }
+  });
+  assert.deepEqual(seen, ["straightening", "inside", "tilting"]);
+  assert.ok(r.scene.puffAt > 0);
+  r.tick();
   assert.equal(r.scene.open, false);
 });
 
 test("nobody stands in front of the open passage", () => {
-  const r = room(10, "idle", true);
+  const r = room(13, "idle", true);
   let open = 0;
-  r.run(30 * MINUTE, () => {
+  r.run(60 * MINUTE, () => {
     if (!r.scene.open) return;
     open++;
-    for (const c of r.chars.values()) if (!c.leg && !stepOf(c)) assert.ok(Math.abs(c.at[0] - PASSAGE_SPOT[0]) >= 22 || c.at[1] > 290, `${c.addr} at ${c.at}`);
+    for (const c of r.chars.values()) if (!c.leg && !c.act) assert.ok(Math.abs(c.at[0] - PASSAGE_SPOT[0]) >= 22 || c.at[1] > 290, `${c.addr} at ${c.at}`);
   });
   assert.ok(open > 100);
 });
 
-test("the monkey comes empty-handed and leaves with the spoon, the way it came", () => {
-  const r = room(2, "idle"), seen = [];
-  assert.ok(r.run(31 * MINUTE, () => r.scene.visit && "stop"), "visits within half an hour");
-  r.run(MINUTE, (now) => {
+test("monkey: comes empty-handed, leaves with the spoon the way it came, and one gives chase", () => {
+  const r = playing("monkey"), seen = [], chasers = new Set();
+  r.run(60_000, (now) => {
     const m = monkeyAt(r.scene, now);
     if (m && seen.at(-1)?.step !== m.step) seen.push(m);
-    return !r.scene.visit && "stop";
+    for (const c of players(r)) { chasers.add(c.addr); assert.ok(m?.look !== "empty"); if (!c.leg) assert.deepEqual(c.at, CHASE_SPOT); }
+    return r.scene.act === null && "stop";
   });
-  const looks = seen.map((m) => m.look);
-  assert.deepEqual([...new Set(looks)], ["empty", "gloat", "spoon"]);
-  assert.equal(looks.lastIndexOf("empty") < looks.indexOf("gloat") && looks.lastIndexOf("gloat") < looks.indexOf("spoon"), true);
+  assert.deepEqual([...new Set(seen.map((m) => m.look))], ["empty", "gloat", "spoon"]);
   assert.deepEqual(seen[0].to, seen.at(-1).to);
+  assert.equal(chasers.size, 1);
 });
 
-test("one idle character gives chase as far as the vent", () => {
-  const r = room(5, "idle");
-  let chasers = new Set();
-  for (let visits = 0; visits < 4; visits++) {
-    r.run(31 * MINUTE, () => r.scene.visit && "stop");
-    const now = new Set();
-    r.run(30_000, () => { for (const c of r.chars.values()) if (c.after === "mope" && (c.path?.at(-1) ?? c.leg?.to ?? c.at).join() === CHASE_SPOT.join()) now.add(c.addr); });
-    assert.ok(now.size <= 1);
-    chasers = chasers.union(now);
-  }
-  assert.ok(chasers.size >= 1);
+test("lava: all but one end up on the couches together", () => {
+  const r = playing("lava"), all = players(r);
+  let most = 0;
+  r.run(13_000, () => { most = Math.max(most, all.filter((c) => !c.leg && COUCH_SPOTS.some((s) => s.join() === c.at.join())).length); });
+  assert.ok(all.length >= 4);
+  assert.equal(most, Math.min(all.length - 1, COUCH_SPOTS.length));
 });
 
-test("visits are rare: a few an hour at most, more often in demo mode", () => {
-  const count = (demo) => {
-    const r = room(2, "idle", demo);
-    let visits = 0, on = false;
-    r.run(60 * MINUTE, () => { if (r.scene.visit && !on) visits++; on = Boolean(r.scene.visit); });
-    return visits;
-  };
-  const usual = count(false);
-  assert.ok(usual >= 1 && usual <= 5, `${usual} an hour`);
-  assert.ok(count(true) > 40);
+test("vent: in on the left, out on the right", () => {
+  const r = playing("vent"), [c] = players(r), xs = [];
+  r.run(60_000, () => { if (c.hidden) xs.push(c.at[0]); if (c.act && !c.hidden && xs.length) xs.push(c.leg?.from[0] ?? c.at[0]); return !c.act && "stop"; });
+  assert.ok(xs[0] < 60 && xs.at(-1) > 400);
+});
+
+test("seek: the count is heard out before anyone is found", () => {
+  const r = playing("seek"), heard = [];
+  r.run(60_000, (now) => {
+    for (const c of players(r)) { const line = speech(c, now); if (line && heard.at(-1) !== line) heard.push(line); }
+    if (heard.at(-1) === "5...") assert.ok(players(r).filter((c) => c.peek).length >= 1, "somebody is behind the couch");
+    return r.scene.act === null && "stop";
+  });
+  assert.deepEqual(heard, ["1...", "2...", "3...", "4...", "5...", "Found you!"]);
+});
+
+test("handshake: Troy and Abed, face to face and in time", () => {
+  const r = playing("handshake"), [troy, abed] = [r.char("troy"), r.char("abed")];
+  let shakes = 0;
+  r.run(30_000, (now) => {
+    if (!troy.act || !abed.act) return "stop";
+    if (poseFor(troy, now) !== "punch") return;
+    shakes++;
+    assert.equal(poseFor(abed, now), "punch");
+    assert.notEqual(troy.dir, abed.dir);
+    assert.ok(Math.abs(troy.at[0] - abed.at[0]) <= 34);
+  });
+  assert.ok(shakes > 4);
 });

@@ -213,10 +213,10 @@ test("the table is drawn over those behind it and under those in front", () => {
 test("the passage, its smoke and the monkey show up on the timer alone", () => {
   const r = room({ a: "idle" });
   const steps = new Set(), seen = new Set();
-  r.run(45 * 60_000, () => {
+  r.run(3 * 60 * 60_000, () => {
     const monkey = byId(r.tree, "monkey");
     if (monkey) steps.add(`${prop(monkey, "left")},${prop(monkey, "top")}`);
-    const away = r.char("a").phase === "away";
+    const away = r.char("a").hidden;
     assert.equal(Boolean(byId(r.tree, "u-a")), !away, "out of sight only while inside");
     if (away) seen.add("away");
     for (const el of elements(r.tree)) seen.add(prop(el, "src")?.split("/").at(-1));
@@ -272,7 +272,7 @@ test("whoever appears while walking is drawn where they start, and sets off a ti
   assert.deepEqual(place(r, "b"), r.char("b").leg.to.map(Math.round));
   // and the same coming out of the secret passage
   const c = r.char("b");
-  Object.assign(c, { at: [...PASSAGE_SPOT], leg: null, path: null, slot: null, phase: "away", next: Date.now() + 1000 });
+  Object.assign(c, { at: [...PASSAGE_SPOT], leg: null, path: null, slot: null, phase: "act", act: "passage", pose: "idle", hidden: true, script: [{ to: [...PAINTING_SPOT] }], next: Date.now() + 1000 });
   r.redraw();
   assert.equal(place(r, "b"), undefined);
   const seen = [];

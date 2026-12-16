@@ -3,7 +3,7 @@
 // leg is { from, to, t0, t1, hop } and the feet point transitions natively to
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
-import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS, FURNITURE, CORNERS, PAINTING_SPOT, PASSAGE_SPOT, CHASE_SPOT } from "./room.js";
+import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS, FURNITURE, CORNERS } from "./room.js";
 import { script } from "./phrases.js";
 
 const SPEED = 62; // px per second
@@ -11,7 +11,7 @@ const DANCE = 4600; // ms of celebration once a finished character is in place
 const TURN = 2600; // ms a spoken line stays up
 
 const inside = (p, f) => p[0] > f.x1 && p[0] < f.x2 && p[1] > f.y1 && p[1] < f.y2;
-const onFurniture = (p) => FURNITURE.some((f) => inside(p, f));
+export const onFurniture = (p) => FURNITURE.some((f) => inside(p, f));
 
 /** Does a straight walk go through a piece of furniture? Getting on or off it doesn't count. */
 function crosses(a, b, f) {
@@ -68,7 +68,7 @@ function onScreen(c, now) {
 
 const inDoorway = (p, within = 15) => dist(p, [DOOR.x, DOOR.y]) <= within;
 
-const inWall = (p) => p[1] < 256; // on the way in or out of the secret passage
+const inWall = (p) => p[1] < 256; // on the way in or out of a door
 
 /** Stop a walk in progress where the character is. */
 function halt(c, now) {
@@ -76,14 +76,22 @@ function halt(c, now) {
   c.leg = null;
 }
 
+const legTime = (a, b, hurry) => Math.max(280, (dist(a, b) / (hurry ? 2 * SPEED : SPEED)) * 1000);
+
+/** How long a character takes to walk to a spot. */
+export function walkTime(c, to) {
+  const stops = [c.at, ...route(c.at, to)];
+  return stops.slice(1).reduce((sum, stop, i) => sum + legTime(stops[i], stop, false), 0);
+}
+
 export function startLeg(c, to, after, now, hop = false) {
   halt(c, now);
   // keep every walk inside the padded floor, and route around the furniture
-  const target = [Math.max(70, Math.min(615, to[0])), to[1]];
+  const target = c.script ? to : [Math.max(70, Math.min(615, to[0])), to[1]];
   const stops = hop ? [target] : route(c.at, target);
   c.path = stops.slice(1);
   const first = stops[0];
-  c.leg = { from: [...c.at], to: [...first], t0: now, t1: now + Math.max(280, (dist(c.at, first) / SPEED) * 1000), hop };
+  c.leg = { from: [...c.at], to: [...first], t0: now, t1: now + legTime(c.at, first, c.hurry), hop };
   c.dir = first[0] >= c.at[0] ? "right" : "left";
   c.phase = "to";
   c.after = after;
@@ -112,6 +120,8 @@ function transition(chars, c, status, now) {
   c.stage = 0;
   c.ball = null;
   c.path = null; // a status change cancels any routed walk in progress
+  c.script = c.act = c.spots = null;
+  offStage(c);
   halt(c, now);
   if (status === "working") {
     const s = claimSeat(chars, c);
@@ -153,13 +163,13 @@ const goal = (c) => (c.path?.length ? c.path.at(-1) : c.leg ? c.leg.to : c.at);
 
 /** Is there room at a spot, given where everyone else is or is heading?
  *  `slack` scales the room asked for; `where` says which place of theirs counts. */
-function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
+export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
   const [w, h] = reach(doing);
   for (const o of chars.values()) {
     if (o === c) continue;
     const [ow, oh] = reach(o.leg ? o.after : o.phase);
-    // the one using the secret passage needs all of it, there and back
-    for (const [ox, oy] of inPassage(o) ? [where(o), PAINTING_SPOT, PASSAGE_SPOT] : [where(o)]) {
+    // whoever is in an act keeps all its spots until it is over
+    for (const [ox, oy] of [where(o), ...(o.spots ?? [])]) {
       if (Math.abs(ox - x) < (w + ow) * slack && y - h * slack < oy && oy - oh * slack < y) return false;
     }
   }
@@ -204,7 +214,7 @@ const nearestSpot = (chars, c) => WANDER.filter((spot) => clear(chars, c, spot))
 /** Face two characters toward each other and start a chat or a sparring match. */
 function beginDuet(chars, c, now, phase) {
   const p = chars.get(c.partner);
-  if (!p || p === c || p.status !== "idle" || p.partner || p.leg || dist(c.at, p.at) > 50) { // partner walked off or got busy
+  if (!p || p === c || p.status !== "idle" || p.partner || p.act || p.leg || dist(c.at, p.at) > 50) { // partner walked off or got busy
     c.partner = null;
     c.phase = "stand";
     c.next = now + 2000;
@@ -233,7 +243,7 @@ function converse(c, p, now) {
 
 /** What a character's bubble shows: a line, "dots", or null for no bubble. */
 export function speech(c, now) {
-  if (c.phase !== "chat" || c.leg) return null;
+  if ((c.phase !== "chat" && c.phase !== "act") || c.leg || (c.phase === "act" && !c.say)) return null;
   if (!c.say) return "dots";
   return now >= c.say.t0 && now < c.say.t1 ? c.say.text : null;
 }
@@ -268,16 +278,11 @@ const CHOICES = [
   ["mope", 6], ["wander", 19], ["stay", 12],
 ];
 
-function idleDecision(chars, c, now, scene) {
+function idleDecision(chars, c, now) {
   // someone parked too close since the last decision? find a roomier spot first
   if (!clear(chars, c, c.at) && WANDER.some((spot) => clear(chars, c, spot))) {
     startLeg(c, freeSpot(chars, c), "stand", now);
     c.next = c.leg.t1 + 4500 + (hash(c.addr + "w") % 6000);
-    return;
-  }
-  if (scene?.tempting && clear(chars, c, PAINTING_SPOT) && clear(chars, c, PASSAGE_SPOT)) {
-    scene.tempting = false;
-    startLeg(c, PAINTING_SPOT, "open", now);
     return;
   }
   let roll = (hash(`${c.addr}#${c.mood++}`) % 1000) / 10;
@@ -342,34 +347,43 @@ function idleDecision(chars, c, now, scene) {
   c.next = now + 3500 + (hash(c.addr + "s") % 4000);
 }
 
-// The secret passage: straighten the painting, go in, come back, tilt it again.
-const PASSAGE = ["open", "enter", "away", "close"];
-const inPassage = (c) => PASSAGE.includes(c.leg ? c.after : c.phase);
+/** Drops whatever the last step of an act left on a character. */
+function offStage(c) {
+  Object.assign(c, { pose: null, gait: null, hurry: false, hidden: false, peek: 0, say: null, end: null });
+}
 
-/** The next step for a character using the passage. */
-function explore(c, now, scene) {
-  if (c.phase === "open") {
-    scene.open = true;
-    startLeg(c, PASSAGE_SPOT, "enter", now);
-  } else if (c.phase === "away") {
-    scene.puffAt = now;
-    startLeg(c, PAINTING_SPOT, "close", now);
-  } else {
-    scene.open = false;
-    c.phase = "stand";
-    c.next = now + 1500;
+/** The spots an act's steps lead to. */
+export const spotsOf = (steps) => steps.flatMap((step) => (step.to ? [step.to] : []));
+
+/** Has a character play its part in an act, step by step. A step is either a walk,
+ *  { to, from a spot it turns up `at`, hop, hurry, gait }, or a pause,
+ *  { pose, ms or until, dir, say, hidden, peek }: `peek` is how much of it shows
+ *  over the couch. `end` is called when the pause is over. */
+export function perform(c, act, steps, now) {
+  Object.assign(c, { act, script: [...steps], spots: spotsOf(steps) });
+  nextStep(c, now);
+}
+
+function nextStep(c, now) {
+  const step = c.script.shift();
+  offStage(c);
+  if (!step) {
+    Object.assign(c, { act: null, script: null, spots: null, phase: "stand", next: now + 1500 });
+    return;
   }
+  if (step.at) c.at = [...step.at];
+  if (step.to) {
+    Object.assign(c, { gait: step.gait ?? null, hurry: Boolean(step.hurry) });
+    startLeg(c, step.to, "act", now, step.hop);
+    return;
+  }
+  const { pose = "idle", ms, until = 0, dir = c.dir, say, hidden = false, peek = 0, end = null } = step;
+  Object.assign(c, { phase: "act", pose, dir, hidden, peek, end, next: Math.max(now + ms, until) });
+  if (say) c.say = { text: say, t0: now, t1: c.next };
 }
 
-/** The nearest idle character who is free goes after the monkey, and gives up at the vent. */
-function chaseMonkey(chars, now) {
-  const [c] = [...chars.values()].filter((o) => o.status === "idle" && o.phase === "stand" && !o.leg && clear(chars, o, CHASE_SPOT))
-    .sort((a, b) => dist(a.at, CHASE_SPOT) - dist(b.at, CHASE_SPOT));
-  if (c) startLeg(c, CHASE_SPOT, "mope", now);
-}
-
-/** Advance every character's plan against the live agent list and the scene. */
-export function plan(chars, list, now, scene = null) {
+/** Advance every character's plan against the live agent list. */
+export function plan(chars, list, now) {
   const alive = new Set(list.map((a) => a.address));
   for (const addr of chars.keys()) if (!alive.has(addr)) chars.delete(addr);
   for (const a of list) {
@@ -385,7 +399,7 @@ export function plan(chars, list, now, scene = null) {
       c.leg = null;
       if (c.path?.length) { // continuing a routed walk
         const next = c.path.shift();
-        c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + Math.max(280, (dist(c.at, next) / SPEED) * 1000), hop: false };
+        c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + legTime(c.at, next, c.hurry), hop: false };
         c.dir = next[0] >= c.at[0] ? "right" : "left";
       } else {
       c.phase = c.after;
@@ -401,14 +415,8 @@ export function plan(chars, list, now, scene = null) {
         case "board":
           c.next = now + 5000 + (hash(c.addr + "b") % 4000);
           break;
-        case "open":
-        case "close":
-          c.next = now + 1800;
-          break;
-        case "enter":
-          c.phase = "away";
-          // demo agents don't stay idle for long
-          c.next = now + (scene?.demo ? 2500 : 10_000 + (hash(`${c.addr}away${c.mood}`) % 10_000));
+        case "act":
+          nextStep(c, now);
           break;
         case "ball":
           c.dir = TRASHCAN.x < c.at[0] ? "left" : "right";
@@ -446,7 +454,7 @@ export function plan(chars, list, now, scene = null) {
       }
     }
     if ((c.phase === "chat" || c.phase === "spar") && now >= c.next) endDuet(chars, c, now);
-    if (scene && !c.leg && inPassage(c) && now >= c.next) explore(c, now, scene);
+    if (c.phase === "act" && now >= c.next) { c.end?.(now); nextStep(c, now); }
     if (["nap", "board", "mope"].includes(c.phase) && now >= c.next) {
       const up = c.slot?.type === "couch" ? freeSpot(chars, c) : null;
       c.slot = null;
@@ -455,12 +463,9 @@ export function plan(chars, list, now, scene = null) {
       if (up) { startLeg(c, up, "stand", now); c.next += c.leg.t1 - now; } // wake up: free the cushion
     }
     if (a.status === "idle" && !c.leg && c.phase !== "chat" && c.phase !== "spar" &&
-        c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now, scene);
+        c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now);
     if (a.status === "done" && c.phase === "dance" && now >= c.doneAt) c.phase = "stand";
   }
-  // called away, or gone for good: the passage closes behind them
-  if (scene?.open && ![...chars.values()].some(inPassage)) scene.open = false;
-  if (scene?.chase) { scene.chase = false; chaseMonkey(chars, now); }
   // after every status change is in, so a table freed this round is seen whatever the list order
   for (const c of chars.values()) {
     if (c.status !== "working" || c.slot?.type === "seat" || taken(chars, c, "seat").size >= SEATS.length) continue;
@@ -471,7 +476,8 @@ export function plan(chars, list, now, scene = null) {
 
 /** The pose a character shows now. */
 export function poseFor(c, now) {
-  if (c.leg) return "walk";
+  if (c.leg) return c.gait ?? "walk";
+  if (c.phase === "act") return c.pose;
   if (c.phase === "dance") return "dance";
   if (c.status === "working" && c.phase === "stand" && c.slot) return SEATS[c.slot.i].pose;
   switch (c.phase) {
@@ -479,7 +485,6 @@ export function poseFor(c, now) {
     case "spar": return (Math.floor(now / 650) + (hash(c.addr) % 2)) % 2 ? "kick" : "punch";
     case "nap": return "dead"; // lying flat, with z's floating above
     case "board": return "gazeidle";
-    case "open": case "close": return "climb"; // hands up at the painting
     case "mope": return "depressed";
     case "ball": return c.stage === 0 ? "acquire" : c.stage === 1 ? "throw" : (c.made ? "dance" : "depressed");
     default: return "idle";
