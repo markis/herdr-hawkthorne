@@ -2,6 +2,8 @@
   "id": "root",
   "type": "row",
   "title": "Study Room F",
+  "theme": "hawkthorne-study-room",
+  "ui_font": "JetBrains Mono",
   "titlebar": "none",
   "traffic_lights": [12, 16],
   "background": "chrome",
@@ -73,7 +75,7 @@
               "id": "sheet",
               "type": "row",
               "background": "background",
-              "corners": { "radii": [11, 11, 11, 11], "outside": "chrome" },
+              "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
               "children": [
                 {
                   "id": "main",
@@ -123,6 +125,7 @@
             { "id": "sheet-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }
           ]
         },
+        { "id": "study-gap", "type": "row", "size": { "px": 8 }, "children": [] },
         {
           "id": "study-row",
           "type": "row",
@@ -134,7 +137,7 @@
               "id": "study-sheet",
               "type": "row",
               "background": "background",
-              "corners": { "radii": [11, 11, 11, 11], "outside": "chrome" },
+              "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
               "children": [
                 { "id": "study-room-pane", "type": "block", "content": { "mod": "hawkthorne-study-room" } }
               ]

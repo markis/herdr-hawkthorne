@@ -27,6 +27,7 @@ whenever no live agents exist.
   `install.sh` syncs it into `~/.config/herdr-app/mods/hawkthorne-study-room/`
 - `layout/hawkthorne-study-room.json` — the optional layout: the default
   Herdr window (sidebar + tab bar) with the Study Room as a bottom strip
+- `theme/hawkthorne-study-room.json` — the layout's colours, taken from the room art
 - `assets-src/` — pulled from [hawkthorne/hawkthorne-journey](https://github.com/hawkthorne/hawkthorne-journey):
   character sprite sheets, `character_map.json`, `character.lua`, room
   sprites, and the game's own `studyroom.tmx`

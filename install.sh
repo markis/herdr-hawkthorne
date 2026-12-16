@@ -1,19 +1,21 @@
 #!/bin/sh
-# Installs the Study Room F mod into herdr-app: copies the mod code and the
-# layout, then regenerates the mod's assets (character cells, data.js, the
-# baked room and props) from the sources in assets-src/.
+# Installs the Study Room F mod into herdr-app: copies the mod code and theme,
+# regenerates the mod's assets (character cells, data.js, the baked room and
+# props) from assets-src/, and then copies the layout that uses them.
 set -e
 cd "$(dirname "$0")"
 
 MOD="$HOME/.config/herdr-app/mods/hawkthorne-study-room"
 LAYOUTS="$HOME/.config/herdr-app/layouts"
+THEMES="$HOME/.config/herdr-app/themes"
 
-mkdir -p "$MOD/assets"
+mkdir -p "$MOD/assets" "$LAYOUTS" "$THEMES"
 rsync -a mod/ "$MOD/"
-cp layout/hawkthorne-study-room.json "$LAYOUTS/"
+cp theme/hawkthorne-study-room.json "$THEMES/"
 
 node tools/extract-frames.mjs
 node tools/bake-room.mjs
+cp layout/hawkthorne-study-room.json "$LAYOUTS/"
 
 herdr-app check "$MOD"
 echo "installed: $MOD"
