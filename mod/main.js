@@ -21,7 +21,7 @@ import { everyone } from "./people.js";
 import { PLATE, named, plateAt } from "./plates.js";
 import { direct } from "./acts.js";
 import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
-import { onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
+import { looks, onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
 const ART = "mods/hawkthorne/assets";
@@ -72,10 +72,10 @@ export default class Hawkthorne extends View {
     for (const a of this.people) {
       const c = this.chars.get(a.address);
       const pose = this.pose(a, c, now);
-      const k = frameAt(c.char, pose, c.dir, now);
+      const k = frameAt(looks(c), pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
       const staged = stageDue(c, now);
-      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${speech(c, now) ?? ""};`;
+      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${c.changed && now < c.changed ? "!" : ""}:${speech(c, now) ?? ""};`;
     }
     return s;
   }
@@ -105,9 +105,9 @@ export default class Hawkthorne extends View {
   /** One character: feet anchor, sprite body, status effects, nameplate, hit box. */
   character(a, c, now, t, plate, s) {
     const pose = this.pose(a, c, now);
-    const k = frameAt(c.char, pose, c.dir, now);
+    const k = frameAt(looks(c), pose, c.dir, now);
     // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
-    const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[c.char]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
+    const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[looks(c)]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
     const dur = c.leg ? Math.max(16, c.leg.t1 - now) : 16;
     const P = (v) => Math.round(v * s);
 
@@ -116,7 +116,7 @@ export default class Hawkthorne extends View {
       .transition("left", { duration: dur, easing: "linear" })
       .transition("top", { duration: dur, easing: "linear" });
 
-    let b = body(c.char, pose, c.dir, k, s);
+    let b = body(looks(c), pose, c.dir, k, s);
     if (this.live && c.leg?.hop) b = b.loop("top", { from: P(-48), to: P(-60), period: 320 });
     if (this.live && c.phase === "blocked") b = b.loop("top", { from: P(-48), to: P(-53), period: 420 });
     el = el.child(b);
@@ -133,7 +133,7 @@ export default class Hawkthorne extends View {
       const rows = said === "dots" ? [] : said.split("\n");
       const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
       // a line is wide enough to reach over the partner, so it clears both heads
-      const head = Math.max(HEIGHTS[c.char], rows.length ? HEIGHTS[this.chars.get(c.partner)?.char] ?? 0 : 0);
+      const head = Math.max(HEIGHTS[looks(c)], rows.length ? HEIGHTS[this.chars.get(c.partner)?.char] ?? 0 : 0);
       const bubble = div().px(5).h(h).rounded(6)
         .bg(t.popover).border_1().border_color(t.border).flex().flex_col().items_center().justify_center().whitespace_nowrap()
         .text_size(Math.max(9, P(rows.length ? 9 : 10))).line_height(`${Math.max(11, P(10))}px`).text_color(rows.length ? t.foreground : t.muted);

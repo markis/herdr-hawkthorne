@@ -22,6 +22,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
   behind the couch, the pottery wheel, basketball at the trash can, or chicken
   fingers. Only one is on at a time, and it needs enough idle agents, or the
   right character. In demo mode they come every few seconds
+- About half of those who use the passage come back in a costume, which wears off
+  after three minutes, or 25 seconds in demo mode
 - Anyone whose agent stops being idle drops out of the act at once, and is never
   left out of sight
 - New agents enter through the door one at a time (if someone is in the doorway,

@@ -409,6 +409,7 @@ export function plan(chars, list, now) {
       c.at = [...entrance(chars, c, now)];
       chars.set(a.address, c);
     }
+    if (c.changed && now >= c.changed) c.changed = null;
     if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
     if (c.leg && now >= c.leg.t1) {
       c.at = [...c.leg.to];
@@ -483,6 +484,9 @@ export function plan(chars, list, now) {
     startLeg(c, [s.x, s.y], "stand", now);
   }
 }
+
+/** What a character looks like: themselves, or what a potion turned them into. */
+export const looks = (c) => (c.changed ? `${c.char}-potion` : c.char);
 
 /** The pose a character shows now. */
 export function poseFor(c, now) {

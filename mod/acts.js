@@ -19,14 +19,17 @@ const free = (stage, [x, y] = [0, 0]) => [...stage.chars.values()].filter(isFree
   .sort((a, b) => Math.hypot(a.at[0] - x, a.at[1] - y) - Math.hypot(b.at[0] - x, b.at[1] - y));
 const freeAs = (stage, char) => free(stage).find((c) => c.char === char);
 
-/** In the game, straightening this painting opens the way to the potion lab. */
+/** In the game, straightening this painting opens the way to the potion lab.
+ *  Not everyone comes back the way they went in. */
 function passage({ scene, chars, now, demo }) {
   const [c] = free({ chars }, PAINTING_SPOT);
   const inside = demo ? 2500 : 10 * SECOND + (hash(`inside${now}`) % (10 * SECOND));
+  const drinks = hash(`potion${now}`) % 2 === 0, lasts = demo ? 25 * SECOND : 3 * MINUTE;
   return c && [[c, [
     { to: PAINTING_SPOT }, { pose: "climb", ms: 1800, end: () => { scene.open = true; } },
-    { to: PASSAGE_SPOT }, { hidden: true, ms: inside, end: (t) => { scene.puffAt = t; } },
+    { to: PASSAGE_SPOT }, { hidden: true, ms: inside, end: (t) => { scene.puffAt = t; if (drinks) c.changed = t + lasts; } },
     { to: PAINTING_SPOT }, { pose: "climb", ms: 1800, end: () => { scene.open = false; } },
+    ...(drinks ? [line("Uh oh.", 1800)] : []),
   ]]];
 }
 

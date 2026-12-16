@@ -23,7 +23,8 @@ contributors, CC BY-NC.*
 Every few minutes the idle ones put on a little scene, one at a time:
 
 - someone straightens the crooked painting, which opens a secret passage, as in
-  the game, and slips away for a while
+  the game, and slips away for a while. There are potions in there: some come
+  back as something else for a few minutes
 - a monkey comes out of the vent, steals a spoon off the table and runs, with
   someone after it
 - the floor is lava, and the last one to a couch loses
