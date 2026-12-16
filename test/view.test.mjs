@@ -1,6 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import StudyRoom from "../mod/main.js";
+import { HEIGHTS } from "../mod/assets/characters/data.js";
 import { BALL_SPOT, TRASHCAN } from "../mod/room.js";
 
 const TICK = 100;
@@ -126,4 +127,20 @@ test("a blocked agent is drawn over the people in front of it", () => {
   r.run(TICK);
   const order = [...elements(r.tree)].map((el) => prop(el, "id")).filter((id) => id?.startsWith("u-"));
   assert.deepEqual(order, ["u-i", "u-b"]);
+});
+
+test("a chat bubble sits centred just above the character's own head", () => {
+  const r = room({ a: "idle", b: "idle" });
+  r.run(500);
+  const next = Date.now() + 60_000;
+  Object.assign(r.char("a"), { at: [200, 320], leg: null, phase: "chat", partner: "b", next });
+  Object.assign(r.char("b"), { at: [230, 320], leg: null, phase: "chat", partner: "a", next });
+  r.show({ a: "idle", b: "idle" });
+  r.run(TICK);
+  for (const id of ["a", "b"]) {
+    const row = byId(r.tree, `chat-${id}`);
+    const gap = -(prop(row, "top") + prop(row, "h")) / 2 - HEIGHTS[r.char(id).char];
+    assert.ok(gap >= 1 && gap <= 5, `${gap} design px above the head`);
+    assert.equal(prop(row, "left") + prop(row, "w") / 2, 0);
+  }
 });

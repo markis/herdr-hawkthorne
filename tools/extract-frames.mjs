@@ -52,8 +52,14 @@ function anim(entry) {
   return out;
 }
 
+/** How tall the art in a cell stands above its bottom edge. */
+function height(cell) {
+  const top = cell.rgba.findIndex((v, i) => i % 4 === 3 && v > 0);
+  return FRAME - Math.floor(top / 4 / FRAME);
+}
+
 const map = JSON.parse(readFileSync(join(SRC, "character_map.json"), "utf8"));
-const chars = {};
+const chars = {}, heights = {};
 const manifest = { frame: FRAME, sheet: "base.png (576×768, 12 cols × 16 rows of 48px)", source: "hawkthorne/hawkthorne-journey src/characters", characters: {} };
 
 for (const name of CAST) {
@@ -84,6 +90,8 @@ for (const name of CAST) {
     }
   }
   chars[name] = poses;
+  const idle = Object.values(poses.idle).flatMap((t) => t.frames);
+  heights[name] = Math.max(...idle.map(([c, r]) => height(crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME))));
   manifest.characters[name] = { name: NAMES[name], cells: [...seen].sort(), poses };
 }
 
@@ -94,6 +102,8 @@ writeFileSync(
   `// Cell files live next to this module: <name>/<col>_<row>.png\n` +
   `export const FRAME = ${FRAME};\n` +
   `export const CAST = ${JSON.stringify(CAST.map((k) => [k, NAMES[k]]))};\n` +
+  `// How tall each character stands, in design px.\n` +
+  `export const HEIGHTS = ${JSON.stringify(heights)};\n` +
   `export const CHARS = ${JSON.stringify(chars)};\n`
 );
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

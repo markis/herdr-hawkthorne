@@ -15,7 +15,7 @@ import { agents, run, shared, setShared, nextCommand, checking, window, theme } 
 import { ROOM, TABLE_TOP, SEATS, BANG_TOP, roomBack, roomTables, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
-import { CAST } from "./assets/characters/data.js";
+import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
 import { PLATE, named, plateTop } from "./plates.js";
 import { plan, poseFor, stageDue, ballState, raving } from "./fsm.js";
@@ -115,12 +115,12 @@ export default class StudyRoom extends View {
         .when(this.live, (e) => e.loop("opacity", { from: 0.55, to: 1, period: 520 })));
     }
     if (c.phase === "chat") {
-      const bubble = div().absolute().left(P(-16)).top(P(-84)).px(5).h(Math.max(14, P(16))).rounded(6)
+      const h = Math.max(14, P(16));
+      const bubble = div().px(5).h(h).rounded(6)
         .bg(t.popover).border_1().border_color(t.border).flex().items_center().whitespace_nowrap()
         .text_size(Math.max(9, P(10))).text_color(t.muted);
-      el = el.child(this.live
-        ? bubble.frames(["·", "· ·", "· · ·"], 600)
-        : bubble.child("·"));
+      el = el.child(div().id(`chat-${a.address}`).absolute().left(P(-24)).top(P(-HEIGHTS[c.char] - 3) - h).w(2 * P(24)).h(h)
+        .flex().justify_center().child(this.live ? bubble.frames(["·", "· ·", "· · ·"], 600) : bubble.child("·")));
     }
     if (c.phase === "nap") { // floating z's
       for (let i = 0; i < 2; i++) {

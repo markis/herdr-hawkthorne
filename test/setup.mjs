@@ -33,7 +33,7 @@ const HERDR = `
 const STUBS = {
   "gpui-kit": GPUI,
   "herdr": HERDR,
-  "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const CHARS = ${JSON.stringify(Object.fromEntries(CAST.map(([k]) => [k, POSES])))};`,
+  "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const HEIGHTS = ${JSON.stringify(Object.fromEntries(CAST.map(([k], i) => [k, 33 + i])))}; export const CHARS = ${JSON.stringify(Object.fromEntries(CAST.map(([k]) => [k, POSES])))};`,
 };
 
 registerHooks({

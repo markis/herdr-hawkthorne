@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
 import { roomBack, roomTables } from "../mod/room.js";
 import { body } from "../mod/sprites.js";
@@ -79,5 +80,15 @@ test("the border of every image is clipped off at any scale", () => {
       assert.ok(i.left <= -1 && i.top <= -1, i.src);
       assert.ok(i.left + i.w >= i.clip.w + 1 && i.top + i.h >= i.clip.h + 1, i.src);
     }
+  }
+});
+
+test("each character's recorded height is where their standing sprite tops out", async () => {
+  const { CHARS, HEIGHTS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?baked");
+  for (const name of Object.keys(CHARS)) {
+    const [[c, r]] = CHARS[name].idle.left.frames;
+    const img = readPng(join(assets, `characters/${name}/${c}_${r}.png`));
+    const top = [...Array(img.height).keys()].find((y) => [...Array(img.width).keys()].some((x) => px(img, x, y)[3]));
+    assert.ok(Math.abs(HEIGHTS[name] - (49 - top)) <= 1, `${name}: ${HEIGHTS[name]}`);
   }
 });
