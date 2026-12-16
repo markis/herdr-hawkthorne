@@ -9,6 +9,7 @@ local linters = new Mapping {
   ["shfmt"] = Builtins.shfmt
   ["markdownlint"] = Builtins.markdown_lint
   ["typos"] = Builtins.typos
+  ["editorconfig-checker"] = Builtins.editorconfig_checker
   ["actionlint"] = Builtins.actionlint
 }
 
