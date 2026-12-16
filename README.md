@@ -102,6 +102,18 @@ Apple's, silently skips the newer kind.
 GitHub Actions runs the same linters, and the tests, on every push and pull request
 to `main`.
 
+### Types
+
+The mod is plain JavaScript, since Herdr runs it as it is, with its types in
+comments. `tsc` is one of the linters above: it checks them and builds nothing.
+The shapes are in `types/hawkthorne.d.ts`. `types/herdr.d.ts` covers the part of
+Herdr the mod uses. After updating Herdr, or using more of it, compare that with
+the real thing:
+
+```sh
+mise run typecheck-herdr
+```
+
 ## Licensing
 
 The code in this repo is under the [MIT License](LICENSE). That does not cover

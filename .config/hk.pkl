@@ -11,6 +11,11 @@ local linters = new Mapping {
   ["typos"] = Builtins.typos
   ["editorconfig-checker"] = Builtins.editorconfig_checker
   ["actionlint"] = Builtins.actionlint
+  // the types in the comments; it always checks the whole project
+  ["tsc"] {
+    glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
+    check = "tsc"
+  }
 }
 
 // The hook only reports problems. Run `hk fix` to apply fixes.

@@ -6,8 +6,10 @@
 const PROGRAMS = ["Claude Code", "Codex", "Gemini CLI", "OpenCode", "Pi", "Aider", "Amp"];
 const TITLES = ["Spanish 101", "Anthropology paper", "Debate prep", "History notes", "Group project", "Biology lab", "Film studies"];
 const STUDY_GROUP = ["jeff", "britta", "annie", "troy", "abed", "shirley", "pierce"];
+/** @type {Status[]} */
 const STATUS = ["working", "blocked", "done", "idle", "idle", "idle"];
 
+/** @type {(now: number) => Person[]} */
 export function demoAgents(now) {
   return TITLES.map((title, i) => ({
     address: `demo-a${i + 1}`,

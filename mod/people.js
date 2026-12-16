@@ -3,9 +3,11 @@
 
 // The sidebar's reading of a helper: an error needs you, and done is news for
 // its parent, since nobody looks at a helper to clear it.
+/** @type {Record<string, Status>} */
 const HELPER_STATUS = { error: "blocked", done: "idle" };
 
-/** agents() plus every agent without a pane, marked `helper`. */
+/** agents() plus every agent without a pane, marked `helper`.
+ *  @type {(agents: Person[], terminals: Record<string, any>[]) => Person[]} */
 export function everyone(agents, terminals) {
   const listed = new Set(agents.map((a) => a.address));
   const helpers = terminals.filter((k) => k.state === "live" && k.status && !listed.has(k.address));
