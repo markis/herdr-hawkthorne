@@ -23,23 +23,43 @@ import { direct } from "./acts.js";
 import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
 import { looks, onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
+/** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
+/** @import { TransitionPolicy } from "gpui-shell" */
 
 const ART = "mods/hawkthorne/assets";
 const TICK = 100;
 const DISPLAY = Object.fromEntries(CAST);
+/** @type {(event: unknown, cx: Context) => void} */
 const stop = (_e, cx) => cx.stop_propagation();
+/** @type {(v: number, s: number) => number} */
 const px = (v, s) => Math.round(v * s);
 
 export default class Hawkthorne extends View {
+  /** @type {(props: unknown, cx: AsyncContext) => void} */
   init(_props, cx) {
+    /** @type {Characters} */
     this.chars = new Map();
+    /** @type {Person[]} */
+    this.people = [];
+    /** @type {Task | null} */
     this.timer = null;
+    /** @type {string} */
     this.sig = "";
+    /** @type {string} */
     this.cast = "";
+    /** @type {{ count: number, until: number }} */
     this.rave = { count: 0, until: 0 };
+    /** @type {Scene} */
     this.scene = newScene(Date.now());
+    /** @type {Set<string>} */
     this.drawn = new Set(); // who was on show in the last render
     this.waiting = false; // someone has yet to set off
+    this.live = false; // is the window on show?
+    /** @type {number | undefined} */
+    this.pw = undefined; // the pane's size, once known
+    /** @type {number | undefined} */
+    this.ph = undefined;
+    /** @type {FocusHandle} */
     this.handle = cx.focus_handle();
     if (checking()) return;
     cx.spawn(async (cx2) => {
@@ -59,18 +79,20 @@ export default class Hawkthorne extends View {
     if (this.timer) { this.timer.cancel(); this.timer = null; }
   }
 
-  /** The pose on show: a rave pulls every idle and done character into the dance. */
+  /** The pose on show: a rave pulls every idle and done character into the dance.
+   *  @type {(a: Person, c: Character, now: number) => Pose} */
   pose(a, c, now) {
     const joins = now < this.rave.until && !c.leg && (a.status === "idle" || a.status === "done") && c.phase !== "ball" && c.phase !== "act";
     return joins ? "dance" : poseFor(c, now);
   }
 
   /** What would change on the next tick: the scene, the rave, frames, legs, due decisions,
-   *  thrown balls and staged-activity steps. Unchanged = no redraw. */
+   *  thrown balls and staged-activity steps. Unchanged = no redraw.
+   *  @type {(now: number) => string} */
   signature(now) {
     let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}`;
     for (const a of this.people) {
-      const c = this.chars.get(a.address);
+      const c = /** @type {Character} */ (this.chars.get(a.address));
       const pose = this.pose(a, c, now);
       const k = frameAt(looks(c), pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
@@ -80,16 +102,20 @@ export default class Hawkthorne extends View {
     return s;
   }
 
-  /** Tells the sidebar who plays whom. After the render, since it redraws every mod. */
+  /** Tells the sidebar who plays whom. After the render, since it redraws every mod.
+   *  @type {(cx: Context) => void} */
   publish(cx) {
-    const cast = Object.fromEntries([...this.chars].map(([addr, c]) => [addr, c.char]));
+    /** @type {Record<string, string>} */
+    const cast = {};
+    for (const [addr, c] of this.chars) cast[addr] = c.char;
     const key = JSON.stringify(cast);
     if (key === this.cast || checking()) return;
     this.cast = key;
     cx.spawn(async () => setShared("hawkthorne.cast", cast));
   }
 
-  /** One shared data timer while something needs frames; nothing ticks when the room is still. */
+  /** One shared data timer while something needs frames; nothing ticks when the room is still.
+   *  @type {(cx: Context, need: boolean) => void} */
   tick(cx, need) {
     if (need && !this.timer) {
       this.timer = cx.timer.every(TICK, (cx2) => {
@@ -102,13 +128,15 @@ export default class Hawkthorne extends View {
     }
   }
 
-  /** One character: feet anchor, sprite body, status effects, nameplate, hit box. */
+  /** One character: feet anchor, sprite body, status effects, nameplate, hit box.
+   *  @type {(a: Person, c: Character, now: number, t: Record<string, Color>, plate: Point | undefined, s: number) => NativeElement} */
   character(a, c, now, t, plate, s) {
     const pose = this.pose(a, c, now);
     const k = frameAt(looks(c), pose, c.dir, now);
     // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
     const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[looks(c)]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
     const dur = c.leg ? Math.max(16, c.leg.t1 - now) : 16;
+    /** @type {(v: number) => number} */
     const P = (v) => Math.round(v * s);
 
     let el = div().id(`u-${a.address}`).absolute().left(P(pos[0])).top(P(pos[1])).w(0).h(0)
@@ -133,7 +161,7 @@ export default class Hawkthorne extends View {
       const rows = said === "dots" ? [] : said.split("\n");
       const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
       // a line is wide enough to reach over the partner, so it clears both heads
-      const head = Math.max(HEIGHTS[looks(c)], rows.length ? HEIGHTS[this.chars.get(c.partner)?.char] ?? 0 : 0);
+      const head = Math.max(HEIGHTS[looks(c)], rows.length ? HEIGHTS[this.chars.get(c.partner ?? "")?.char ?? ""] ?? 0 : 0);
       const bubble = div().px(5).h(h).rounded(6)
         .bg(t.popover).border_1().border_color(t.border).flex().flex_col().items_center().justify_center().whitespace_nowrap()
         .text_size(Math.max(9, P(rows.length ? 9 : 10))).line_height(`${Math.max(11, P(10))}px`).text_color(rows.length ? t.foreground : t.muted);
@@ -164,9 +192,12 @@ export default class Hawkthorne extends View {
     return el;
   }
 
-  /** The monkey, its feet at its place; it gets about in hops. */
+  /** The monkey, its feet at its place; it gets about in hops.
+   *  @type {(move: Monkey, s: number) => NativeElement} */
   monkey({ does, to, takes, left, look, frame }, s) {
+    /** @type {(v: number) => number} */
     const P = (v) => Math.round(v * s);
+    /** @type {TransitionPolicy} */
     const flight = { duration: Math.max(16, left), easing: "linear" };
     const hop = does === "run" ? 5 : does === "leap" ? 14 : 0;
     return div().id("monkey").absolute().left(P(to[0] - 12)).top(P(to[1] - 24)).w(P(24)).h(P(24))
@@ -175,12 +206,13 @@ export default class Hawkthorne extends View {
         .when(this.live && hop > 0, (e) => e.loop("top", { from: 0, to: P(-hop), period: does === "run" ? 240 : takes })));
   }
 
+  /** @type {(cx: Context) => NativeElement} */
   render(cx) {
     const now = Date.now();
-    const t = theme();
+    const t = /** @type {Record<string, Color>} */ (theme());
     this.live = Boolean(window()?.visible);
 
-    const live = everyone(agents(), terminals());
+    const live = everyone(agents(), /** @type {Terminal[]} */ (/** @type {unknown} */ (terminals())));
     const demo = live.length === 0 || shared("hawkthorne.demo") === true;
     const people = demo ? demoAgents(now) : live;
 
@@ -197,19 +229,22 @@ export default class Hawkthorne extends View {
     const offX = Math.round((w - ROOM.w * s) / 2);
     const offY = Math.round(h - ROOM.h * s); // bottom-anchored: a short pane crops the wall, never the floor
     const wanted = people.map((a) => {
-      const c = this.chars.get(a.address);
+      const c = /** @type {Character} */ (this.chars.get(a.address));
       const [x, y] = c.leg ? c.leg.to : c.at;
       return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
     });
+    /** @type {Set<string>} */
     const shown = h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
+    /** @type {Set<string>} */
     const drawn = new Set();
     this.waiting = false;
+    /** @type {(pictures: NativeElement[], yy: number) => { el: NativeElement, rank: number, yy: number }} */
     const prop = (pictures, yy) => ({ el: div().absolute().left(0).top(0).children(pictures), rank: 0, yy });
     const front = [prop(studyTable(s), TABLE_DEPTH), prop(trashcan(s), CAN_DEPTH), prop(couches(s), COUCH_DEPTH)];
     for (const a of people) {
-      const c = this.chars.get(a.address);
+      const c = /** @type {Character} */ (this.chars.get(a.address));
       if (c.hidden) continue;
       drawn.add(a.address);
       if (c.leg && !this.drawn.has(a.address)) this.waiting = true;
@@ -236,11 +271,13 @@ export default class Hawkthorne extends View {
     front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
     // thrown things: paper balls and basketballs at the trash can
+    /** @type {NativeElement[]} */
     const thrown = [];
     for (const c of this.chars.values()) {
       if (c.ball && (now < c.ball.t1 || !c.made)) {
         const b = c.ball;
         const starting = ballState(b, now) === "hand";
+        /** @type {TransitionPolicy} */
         const flight = { duration: Math.max(16, b.t1 - now), easing: "linear" };
         // the transition has to exist before the move it animates
         const ball = div().id(`ball-${c.addr}`).absolute().left(px(starting ? b.x0 : b.x1, s)).top(px(starting ? b.y0 : b.y1, s))

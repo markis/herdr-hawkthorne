@@ -10,10 +10,13 @@ const SPEED = 62; // px per second
 const DANCE = 4600; // ms of celebration once a finished character is in place
 const TURN = 2600; // ms a spoken line stays up
 
+/** @type {(p: Point, f: Box) => boolean} */
 const inside = (p, f) => p[0] > f.x1 && p[0] < f.x2 && p[1] > f.y1 && p[1] < f.y2;
+/** @type {(p: Point) => boolean} */
 export const onFurniture = (p) => FURNITURE.some((f) => inside(p, f));
 
-/** Does a straight walk go through a piece of furniture? Getting on or off it doesn't count. */
+/** Does a straight walk go through a piece of furniture? Getting on or off it doesn't count.
+ *  @type {(a: Point, b: Point, f: Box) => boolean} */
 function crosses(a, b, f) {
   if (inside(a, f) || inside(b, f)) return false;
   let t0 = 0, t1 = 1;
@@ -26,12 +29,19 @@ function crosses(a, b, f) {
   return t0 < t1;
 }
 
-/** The stops of the shortest walk from a to b around the furniture. */
+/** The stops of the shortest walk from a to b around the furniture.
+ *  @type {(a: Point, b: Point) => Point[]} */
 function route(a, b) {
+  /** @type {(p: Point, q: Point) => boolean} */
   const open = (p, q) => !FURNITURE.some((f) => crosses(p, q, f));
-  const best = [{ at: a, length: 0, stops: [] }], done = new Set();
-  while (best.length) {
-    const { at, length, stops } = best.sort((p, q) => p.length - q.length).shift();
+  /** @type {{ at: Point, length: number, stops: Point[] }[]} */
+  const best = [{ at: a, length: 0, stops: [] }];
+  /** @type {Set<Point>} */
+  const done = new Set();
+  /** @type {typeof best[number] | undefined} */
+  let first;
+  while ((first = best.sort((p, q) => p.length - q.length).shift())) {
+    const { at, length, stops } = first;
     if (at === b) return stops;
     if (done.has(at)) continue;
     done.add(at);
@@ -42,23 +52,30 @@ function route(a, b) {
   return [b];
 }
 
+/** @type {(s: string) => number} */
 export function hash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
 
+/** @type {(addr: string, now: number) => Character} */
 export function newChar(addr, now) {
   return {
-    addr, at: [DOOR.x, DOOR.y], dir: "left", leg: null, slot: null,
+    addr, char: /** @type {string} */ (/** @type {unknown} */ (null)), // assignCast fills it in
+    at: [DOOR.x, DOOR.y], dir: "left", leg: null, path: null, slot: null,
     after: "stand", phase: "stand", status: null, mood: 0,
     next: now + 600 + (hash(addr) % 2400), doneAt: 0,
+    partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, changed: null,
+    act: null, script: null, spots: null, pose: "idle", gait: null, hurry: false, hidden: false, peek: 0, prop: null, end: null,
   };
 }
 
+/** @type {(a: Point, b: Point) => number} */
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/** Where a character is on screen at `now`. */
+/** Where a character is on screen at `now`.
+ *  @type {(c: Character, now: number) => Point} */
 function onScreen(c, now) {
   if (!c.leg) return c.at;
   const { from, to, t0, t1 } = c.leg;
@@ -66,27 +83,34 @@ function onScreen(c, now) {
   return [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p];
 }
 
+/** @type {(p: Point, within?: number) => boolean} */
 const inDoorway = (p, within = 15) => dist(p, [DOOR.x, DOOR.y]) <= within;
 
+/** @type {(p: Point) => boolean} */
 const inWall = (p) => p[1] < 256; // on the way in or out of a door
 
-/** Stop a walk in progress where the character is. */
+/** Stop a walk in progress where the character is.
+ *  @type {(c: Character, now: number) => void} */
 function halt(c, now) {
   c.at = [...onScreen(c, now)];
   c.leg = null;
 }
 
+/** @type {(a: Point, b: Point, hurry: boolean) => number} */
 const legTime = (a, b, hurry) => Math.max(280, (dist(a, b) / (hurry ? 2 * SPEED : SPEED)) * 1000);
 
-/** How long a character takes to walk to a spot. */
+/** How long a character takes to walk to a spot.
+ *  @type {(c: Pick<Character, "at">, to: Point) => number} */
 export function walkTime(c, to) {
   const stops = [c.at, ...route(c.at, to)];
   return stops.slice(1).reduce((sum, stop, i) => sum + legTime(stops[i], stop, false), 0);
 }
 
+/** @type {(c: Character, to: Point, after: Phase, now: number, hop?: boolean) => Leg} */
 export function startLeg(c, to, after, now, hop = false) {
   halt(c, now);
   // keep every walk inside the padded floor, and route around the furniture
+  /** @type {Point} */
   const target = c.script ? to : [Math.max(70, Math.min(615, to[0])), to[1]];
   const stops = hop ? [target] : route(c.at, target);
   c.path = stops.slice(1);
@@ -95,11 +119,14 @@ export function startLeg(c, to, after, now, hop = false) {
   c.dir = first[0] >= c.at[0] ? "right" : "left";
   c.phase = "to";
   c.after = after;
+  return c.leg;
 }
 
+/** @type {(chars: Characters, c: Character, type: "seat" | "couch") => Set<number>} */
 const taken = (chars, c, type) => new Set(
-  [...chars.values()].filter((o) => o !== c && o.slot?.type === type).map((o) => o.slot.i));
+  [...chars.values()].flatMap((o) => (o !== c && o.slot?.type === type ? [o.slot.i] : [])));
 
+/** @type {(chars: Characters, c: Character) => { x: number, y: number }} */
 function claimSeat(chars, c) {
   if (c.slot?.type === "seat") return SEATS[c.slot.i]; // keep the spot through a blocked spell
   const used = taken(chars, c, "seat");
@@ -113,7 +140,8 @@ function claimSeat(chars, c) {
   return { x, y };
 }
 
-/** Status transition for one character. */
+/** Status transition for one character.
+ *  @type {(chars: Characters, c: Character, status: Status, now: number) => void} */
 function transition(chars, c, status, now) {
   if (c.partner) endDuet(chars, c, now);
   if (c.slot?.type === "couch") c.slot = null; // a status change means getting up off the couch
@@ -145,24 +173,28 @@ function transition(chars, c, status, now) {
     c.phase = "stand";
     c.next = now + 900;
     const spot = leaving ? freeSpot(chars, c) : null;
-    if (spot) { startLeg(c, spot, "stand", now); c.next = c.leg.t1 + 900; }
+    if (spot) c.next = startLeg(c, spot, "stand", now).t1 + 900;
   }
 }
 
-/** How far a character reaches from its feet: to each side, and up. */
+/** How far a character reaches from its feet: to each side, and up.
+ *  @type {(doing: Phase) => [number, number]} */
 const reach = (doing) => (doing === "nap" ? [24, 26] : doing === "dance" ? [22, 46] : [15, 46]);
 
-/** The place at the table a character stands at, or null if it has none or isn't there. */
+/** The place at the table a character stands at, or null if it has none or isn't there.
+ *  @type {(c: Character) => Seat | null} */
 export function placeOf(c) {
   const seat = c.slot?.type === "seat" && !c.leg ? SEATS[c.slot.i] : null;
   return seat && dist(c.at, [seat.x, seat.y]) < 1 ? seat : null;
 }
 
-/** Where a character is, or will be once its walk is over. */
-const goal = (c) => (c.path?.length ? c.path.at(-1) : c.leg ? c.leg.to : c.at);
+/** Where a character is, or will be once its walk is over.
+ *  @type {(c: Character) => Point} */
+const goal = (c) => c.path?.at(-1) ?? c.leg?.to ?? c.at;
 
 /** Is there room at a spot, given where everyone else is or is heading?
- *  `slack` scales the room asked for; `where` says which place of theirs counts. */
+ *  `slack` scales the room asked for; `where` says which place of theirs counts.
+ *  @type {(chars: Characters, c: Character, spot: Point, doing?: Phase, slack?: number, where?: (o: Character) => Point) => boolean} */
 export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
   const [w, h] = reach(doing);
   for (const o of chars.values()) {
@@ -176,26 +208,33 @@ export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal
   return true;
 }
 
-/** Can a character stay where it is: room around it, and not in a doorway or on the furniture? */
+/** Can a character stay where it is: room around it, and not in a doorway or on the furniture?
+ *  @type {(chars: Characters, c: Character, doing?: Phase) => boolean} */
 const settled = (chars, c, doing) =>
   clear(chars, c, c.at, doing) && !onFurniture(c.at) && !inDoorway(c.at) && !inWall(c.at);
 
-/** Where a new character appears: the door, or if someone is in it, a spot of their own. */
+/** Where a new character appears: the door, or if someone is in it, a spot of their own.
+ *  @type {(chars: Characters, c: Character, now: number) => Point} */
 function entrance(chars, c, now) {
   const start = hash(c.addr) % WANDER.length;
+  /** @type {Point[]} */
   const spots = [[DOOR.x, DOOR.y], ...WANDER.slice(start), ...WANDER.slice(0, start)];
   return spots.find((spot) => clear(chars, c, spot) && clear(chars, c, spot, "stand", 1, (o) => onScreen(o, now)))
     ?? freeSpot(chars, c) ?? c.at;
 }
 
 // The gaps between neighbours in a row, for when every spot is taken.
-const GAPS = WANDER.slice(1).map(([x, y], i) => [(x + WANDER[i][0]) / 2, y, WANDER[i][1]])
-  .filter(([x, y, before]) => y === before && Math.abs(x - DOOR.x) > 30).map(([x, y]) => [x, y]);
+/** @type {Point[]} */
+const GAPS = WANDER.slice(1).flatMap(([x, y], i) => {
+  const [before, row] = WANDER[i], middle = (x + before) / 2;
+  return y === row && Math.abs(middle - DOOR.x) > 30 ? [/** @type {Point} */ ([middle, y])] : [];
+});
 
 /** A spot with room for `doing`, different each time they choose; null in a full
- *  room. One who has to move can also squeeze in between two others. */
+ *  room. One who has to move can also squeeze in between two others.
+ *  @type {(chars: Characters, c: Character, doing?: Phase, squeeze?: boolean) => Point | null} */
 function freeSpot(chars, c, doing = "stand", squeeze = true) {
-  for (const [spots, slack] of squeeze ? [[WANDER, 1], [GAPS, 0.5]] : [[WANDER, 1]]) {
+  for (const [spots, slack] of /** @type {[Point[], number][]} */ (squeeze ? [[WANDER, 1], [GAPS, 0.5]] : [[WANDER, 1]])) {
     const start = hash(`${c.addr}#${c.mood++}`) % spots.length;
     for (let k = 0; k < spots.length; k++) {
       const spot = spots[(start + k) % spots.length];
@@ -205,15 +244,17 @@ function freeSpot(chars, c, doing = "stand", squeeze = true) {
   return null;
 }
 
-/** The closest spot with room, or null. */
+/** The closest spot with room, or null.
+ *  @type {(chars: Characters, c: Character) => Point | null} */
 const nearestSpot = (chars, c) => WANDER.filter((spot) => clear(chars, c, spot))
   .sort((a, b) => dist(c.at, a) - dist(c.at, b))[0] ?? null;
 
 // --- interactions -----------------------------------------------------------
 
-/** Face two characters toward each other and start a chat or a sparring match. */
+/** Face two characters toward each other and start a chat or a sparring match.
+ *  @type {(chars: Characters, c: Character, now: number, phase: "chat" | "spar") => void} */
 function beginDuet(chars, c, now, phase) {
-  const p = chars.get(c.partner);
+  const p = c.partner && chars.get(c.partner);
   if (!p || p === c || p.status !== "idle" || p.partner || p.act || p.leg || dist(c.at, p.at) > 50) { // partner walked off or got busy
     c.partner = null;
     c.phase = "stand";
@@ -230,7 +271,8 @@ function beginDuet(chars, c, now, phase) {
   if (phase === "chat" && hash(`${c.addr}say${c.mood}`) % 3 === 0) converse(c, p, now);
 }
 
-/** Gives a chat its lines, one turn after the other, and makes it last as long. */
+/** Gives a chat its lines, one turn after the other, and makes it last as long.
+ *  @type {(c: Character, p: Character, now: number) => void} */
 function converse(c, p, now) {
   const turns = script(c.char, p.char, hash(`${c.addr}line${c.mood}`));
   if (!turns) return;
@@ -241,14 +283,16 @@ function converse(c, p, now) {
   }
 }
 
-/** What a character's bubble shows: a line, "dots", or null for no bubble. */
+/** What a character's bubble shows: a line, "dots", or null for no bubble.
+ *  @type {(c: Character, now: number) => string | null} */
 export function speech(c, now) {
   if ((c.phase !== "chat" && c.phase !== "act") || c.leg || (c.phase === "act" && !c.say)) return null;
   if (!c.say) return "dots";
   return now >= c.say.t0 && now < c.say.t1 ? c.say.text : null;
 }
 
-/** End a chat or spar on both sides. */
+/** End a chat or spar on both sides.
+ *  @type {(chars: Characters, c: Character, now: number) => void} */
 function endDuet(chars, c, now) {
   const p = c.partner && chars.get(c.partner);
   c.partner = c.say = null;
@@ -259,7 +303,8 @@ function endDuet(chars, c, now) {
   }
 }
 
-/** Find a nearby idle partner to walk to (for chats and sparring). */
+/** Find a nearby idle partner to walk to (for chats and sparring).
+ *  @type {(chars: Characters, c: Character) => Character | null} */
 function findPartner(chars, c) {
   const partners = [...chars.values()].filter((o) =>
     o !== c && o.status === "idle" && !o.leg && !o.partner && o.phase === "stand" &&
@@ -267,22 +312,25 @@ function findPartner(chars, c) {
   return partners.length > 0 ? partners[hash(c.addr + "#" + c.mood) % partners.length] : null;
 }
 
-/** How long each trashketball stage runs. */
+/** How long each trashketball stage runs.
+ *  @type {(c: Character) => number} */
 function stageDur(c) {
   return c.stage === 0 ? 700 : c.stage === 1 ? 550 : 1900;
 }
 
-/** An idle character picks something to do. Weighted by the CHOICES table. */
+/** An idle character picks something to do. Weighted by the CHOICES table.
+ *  @type {["chat" | "spar" | "nap" | "board" | "ball" | "mope" | "wander" | "stay", number][]} */
 const CHOICES = [
   ["chat", 25], ["spar", 10], ["nap", 9], ["board", 10], ["ball", 9],
   ["mope", 6], ["wander", 19], ["stay", 12],
 ];
 
+/** @type {(chars: Characters, c: Character, now: number) => void} */
 function idleDecision(chars, c, now) {
   // someone parked too close since the last decision? find a roomier spot first
   if (!clear(chars, c, c.at) && WANDER.some((spot) => clear(chars, c, spot))) {
-    startLeg(c, freeSpot(chars, c), "stand", now);
-    c.next = c.leg.t1 + 4500 + (hash(c.addr + "w") % 6000);
+    const spot = /** @type {Point} */ (freeSpot(chars, c)); // there is one, as just seen
+    c.next = startLeg(c, spot, "stand", now).t1 + 4500 + (hash(c.addr + "w") % 6000);
     return;
   }
   let roll = (hash(`${c.addr}#${c.mood++}`) % 1000) / 10;
@@ -292,9 +340,11 @@ function idleDecision(chars, c, now) {
       case "chat":
       case "spar": {
         const p = findPartner(chars, c);
+        if (!p) break;
         const gap = what === "chat" ? 30 : 34;
-        const sides = p ? [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0])) : [];
+        const sides = [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0]));
         for (const side of sides) {
+          /** @type {Point} */
           const spot = [p.at[0] + side, p.at[1]];
           if (spot[0] < 70 || spot[0] > 615 || onFurniture(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
           c.partner = p.addr;
@@ -333,8 +383,7 @@ function idleDecision(chars, c, now) {
       case "wander": {
         const spot = freeSpot(chars, c, "stand", false);
         if (!spot) break;
-        startLeg(c, spot, "stand", now);
-        c.next = c.leg.t1 + 3500 + (hash(c.addr + "w") % 6000);
+        c.next = startLeg(c, spot, "stand", now).t1 + 3500 + (hash(c.addr + "w") % 6000);
         return;
       }
       default: { // stay put
@@ -347,7 +396,8 @@ function idleDecision(chars, c, now) {
   c.next = now + 3500 + (hash(c.addr + "s") % 4000);
 }
 
-/** Throws a paper ball, or a prop, at the trash can; a miss lands near it. */
+/** Throws a paper ball, or a prop, at the trash can; a miss lands near it.
+ *  @type {(c: Character, now: number, made: boolean, prop?: PropName | null) => void} */
 function toss(c, now, made, prop = null) {
   c.made = made;
   c.ball = {
@@ -359,12 +409,14 @@ function toss(c, now, made, prop = null) {
   };
 }
 
-/** Drops whatever the last step of an act left on a character. */
+/** Drops whatever the last step of an act left on a character.
+ *  @type {(c: Character) => void} */
 function offStage(c) {
   Object.assign(c, { pose: null, gait: null, hurry: false, hidden: false, peek: 0, say: null, end: null, prop: null, ball: null });
 }
 
-/** The spots an act's steps lead to. */
+/** The spots an act's steps lead to.
+ *  @type {(steps: Step[]) => Point[]} */
 export const spotsOf = (steps) => steps.flatMap((step) => (step.to ? [step.to] : []));
 
 /** Has a character play its part in an act, step by step. A step is either a walk,
@@ -372,14 +424,16 @@ export const spotsOf = (steps) => steps.flatMap((step) => (step.to ? [step.to] :
  *  { pose, ms or until, dir, say, hidden, peek }: `peek` is how much of it shows
  *  over the couch. `end` is called when the pause is over. Either can have a
  *  `prop`, { name, and where: `held`, from the feet, or `at` on the floor }, and
- *  a pause a `toss`, { made }, of a basketball at the trash can. */
+ *  a pause a `toss`, { made }, of a basketball at the trash can.
+ *  @type {(c: Character, act: string, steps: Step[], now: number) => void} */
 export function perform(c, act, steps, now) {
   Object.assign(c, { act, script: [...steps], spots: spotsOf(steps) });
   nextStep(c, now);
 }
 
+/** @type {(c: Character, now: number) => void} */
 function nextStep(c, now) {
-  const step = c.script.shift();
+  const step = c.script?.shift();
   offStage(c);
   if (!step) {
     Object.assign(c, { act: null, script: null, spots: null, phase: "stand", next: now + 1500 });
@@ -398,7 +452,8 @@ function nextStep(c, now) {
   if (say) c.say = { text: say, t0: now, t1: c.next };
 }
 
-/** Advance every character's plan against the live agent list. */
+/** Advance every character's plan against the live agent list.
+ *  @type {(chars: Characters, list: Person[], now: number) => void} */
 export function plan(chars, list, now) {
   const alive = new Set(list.map((a) => a.address));
   for (const addr of chars.keys()) if (!alive.has(addr)) chars.delete(addr);
@@ -414,8 +469,8 @@ export function plan(chars, list, now) {
     if (c.leg && now >= c.leg.t1) {
       c.at = [...c.leg.to];
       c.leg = null;
-      if (c.path?.length) { // continuing a routed walk
-        const next = c.path.shift();
+      const next = c.path?.shift();
+      if (next) { // continuing a routed walk
         c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + legTime(c.at, next, c.hurry), hop: false };
         c.dir = next[0] >= c.at[0] ? "right" : "left";
       } else {
@@ -471,7 +526,7 @@ export function plan(chars, list, now) {
       c.slot = null;
       c.phase = "stand";
       c.next = now + 1500 + (hash(c.addr + "x") % 2500);
-      if (up) { startLeg(c, up, "stand", now); c.next += c.leg.t1 - now; } // wake up: free the cushion
+      if (up) c.next += startLeg(c, up, "stand", now).t1 - now; // wake up: free the cushion
     }
     if (a.status === "idle" && !c.leg && c.phase !== "chat" && c.phase !== "spar" &&
         c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now);
@@ -485,10 +540,12 @@ export function plan(chars, list, now) {
   }
 }
 
-/** What a character looks like: themselves, or what a potion turned them into. */
+/** What a character looks like: themselves, or what a potion turned them into.
+ *  @type {(c: Character) => string} */
 export const looks = (c) => (c.changed ? `${c.char}-potion` : c.char);
 
-/** The pose a character shows now. */
+/** The pose a character shows now.
+ *  @type {(c: Character, now: number) => Pose} */
 export function poseFor(c, now) {
   if (c.leg) return c.gait ?? "walk";
   if (c.phase === "act") return c.pose;
@@ -505,19 +562,22 @@ export function poseFor(c, now) {
   }
 }
 
-/** Where a thrown ball is: "hand" (just drawn there), "air" (flying to its end) or "down". */
+/** Where a thrown ball is: "hand" (just drawn there), "air" (flying to its end) or "down".
+ *  @type {(b: Ball, now: number) => "hand" | "air" | "down"} */
 export function ballState(b, now) {
   return now - b.t0 < 90 ? "hand" : now < b.t1 ? "air" : "down";
 }
 
-/** Runs the rave in `r` ({ count, until }): the third finished agent sets off 9 s of it. */
+/** Runs the rave in `r` ({ count, until }): the third finished agent sets off 9 s of it.
+ *  @type {(r: { count: number, until: number }, doneCount: number, now: number) => boolean} */
 export function raving(r, doneCount, now) {
   if (doneCount >= 3 && r.count < 3) r.until = now + 9000;
   r.count = doneCount;
   return now < r.until;
 }
 
-/** Is the next stage of a paper throw due? For the tick's signature. */
+/** Is the next stage of a paper throw due? For the tick's signature.
+ *  @type {(c: Character, now: number) => boolean} */
 export function stageDue(c, now) {
   return c.phase === "ball" && now >= c.stageAt + stageDur(c);
 }

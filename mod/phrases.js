@@ -1,6 +1,7 @@
 // What characters say in some of their chats: lines from Community. A line is
 // at most two rows of sixteen characters. Characters without any just chat.
 
+/** @type {Record<string, string[]>} */
 export const LINES = {
   jeff: ["The Winger\nguarantee", "I regret\nnothing.", "You're the\nworst.", "You Britta'd it.", "Classic Wingers.", "Oh, Christmas\nTroy!", "No offense,\nTodd."],
   britta: ["Duh-doy!", "Bag-el", "I lived in\nNew York.", "I'm literally\ndying.", "Eat fresh!", "I'm a psych\nmajor!"],
@@ -15,7 +16,8 @@ export const LINES = {
   garrett: ["Crisis alert!", "It's a\nbear dance!", "Bear down for\nmidterms!"],
 };
 
-/** A line and its reply; without `to`, anyone can give the reply. */
+/** A line and its reply; without `to`, anyone can give the reply.
+ *  @type {{ from: string, line: string, to?: string, reply: string }[]} */
 export const EXCHANGES = [
   { from: "troy", line: "I love you.", to: "abed", reply: "I know." },
   { from: "troy", line: "Troy and Abed", to: "abed", reply: "in the morning!" },
@@ -26,13 +28,15 @@ export const EXCHANGES = [
   { from: "leonard", line: "Leonard likes\nthis post!", reply: "Shut up,\nLeonard!" },
 ];
 
-/** What two characters say, as [who, text] turns; null if neither has a line. */
+/** What two characters say, as [who, text] turns; null if neither has a line.
+ *  @type {(a: string, b: string, seed: number) => [string, string][] | null} */
 export function script(a, b, seed) {
   const pairs = [[a, b], [b, a]];
+  /** @type {[string, string][][]} */
   const options = [
     ...pairs.flatMap(([x, y]) => EXCHANGES.filter((e) => e.from === x && (e.to ?? y) === y && x !== y)
-      .map((e) => [[x, e.line], [y, e.reply]])),
-    ...[a, b].flatMap((who) => (LINES[who] ?? []).map((line) => [[who, line]])),
+      .map((e) => /** @type {[string, string][]} */ ([[x, e.line], [y, e.reply]]))),
+    ...[a, b].flatMap((who) => (LINES[who] ?? []).map((line) => /** @type {[string, string][]} */ ([[who, line]]))),
   ];
   return options.length ? options[seed % options.length] : null;
 }

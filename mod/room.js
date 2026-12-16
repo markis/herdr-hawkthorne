@@ -3,6 +3,7 @@
 // the props are placed by hand. Everything here is drawn behind the characters.
 
 import { picture } from "./picture.js";
+/** @import { NativeElement } from "gpui-kit" */
 
 const ART = "mods/hawkthorne/assets/room";
 
@@ -20,6 +21,7 @@ export const TABLE_DEPTH = 280;
 // feet, the way they face, how they work, and where their nameplate goes (its
 // middle and top), so that six plates fit without covering anybody. The table's
 // sides slant, so those at the front and the right stand closer in.
+/** @type {Seat[]} */
 export const SEATS = [
   { x: 130, y: 266, dir: "right", pose: "interact", plate: [78, 194] },
   { x: 174, y: 285, dir: "left", pose: "interact", plate: [212, 291] },
@@ -31,10 +33,12 @@ export const SEATS = [
 
 // What nobody walks through, and the corners to walk around it by. The couches
 // stand against the wall on their right.
+/** @type {Box[]} */
 export const FURNITURE = [
   { x1: 114, y1: 268, x2: 164, y2: 302 },
   { x1: 494, y1: 262, x2: 646, y2: 306 },
 ];
+/** @type {Point[]} */
 export const CORNERS = [[108, 264], [192, 264], [108, 304], [172, 304], [476, 262], [476, 306]];
 
 // How far the blocked "!" reaches above the feet at the top of its bob.
@@ -48,16 +52,19 @@ const BANG_CLEARANCE = ROOM.h - Math.min(...SEATS.map((s) => s.y)) + BANG_TOP + 
 // nap on it (claimed cushions).
 export const TRASHCAN = { x: 455, y: 289 };            // 13×17, by the door
 export const BALL_SPOT = { x: 565, y: 320 };
+/** @type {Point[]} */
 export const BOARD_SPOTS = [[290, 262], [380, 262], [485, 258], [335, 320]];
 export const COUCH = { x: 500, y: 271, w: 70, h: 35 }; // two couch2s side by side
 export const CUSHIONS = [{ x: 535, y: 290 }, { x: 605, y: 290 }];
+/** @type {Point[]} */
 export const COUCH_SPOTS = [[552, 288], [516, 288], [588, 288], [624, 288]]; // standing on them
 
 // Where characters stand: [x, y], a dancer's width apart, to the right of the
 // study table and with a gap that keeps the door clear.
+/** @type {Point[]} */
 export const WANDER = [
-  ...[290, 335, 380, 425, 520, 565, 610].map((x) => [x, 320]),
-  ...[290, 335, 380, 425].map((x) => [x, 262]),
+  ...[290, 335, 380, 425, 520, 565, 610].map((x) => /** @type {Point} */ ([x, 320])),
+  ...[290, 335, 380, 425].map((x) => /** @type {Point} */ ([x, 262])),
   [485, 258], // behind anyone at the door
   [535, 262], [605, 262], // behind the couch
 ];
@@ -65,13 +72,17 @@ export const WANDER = [
 // The painting on the back wall, drawn at half its size, and where to stand to
 // straighten it. That opens the secret passage, in the wall beside it.
 const PAINTING = { x: 316, y: 190, w: 78, h: 66 };
+/** @type {Point} */
 export const PAINTING_SPOT = [335, 262];
 const PASSAGE = { x: 368, y: 192, w: 24, h: 48 };
+/** @type {Point} */
 export const PASSAGE_SPOT = [380, 246];
 // Where the monkey's pursuer gives up, by the vent.
+/** @type {Point} */
 export const CHASE_SPOT = [70, 312];
 
-/** Background props: the tile room, the painting, and the passage if it is `open`. */
+/** Background props: the tile room, the painting, and the passage if it is `open`.
+ *  @type {(s: number, open: boolean) => NativeElement[]} */
 export function roomBack(s, open) {
   return [
     picture(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
@@ -82,33 +93,40 @@ export function roomBack(s, open) {
 
 /** The trash can and the couches, which people can be behind; the line their feet are above then. */
 export const CAN_DEPTH = TRASHCAN.y + 17, COUCH_DEPTH = COUCH.y + COUCH.h;
+/** @type {(s: number) => NativeElement[]} */
 export const trashcan = (s) => [picture(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s)];
+/** @type {(s: number) => NativeElement[]} */
 export const couches = (s) => [0, COUCH.w].map((dx) => picture(`${ART}/couch2.png`, COUCH.x + dx, COUCH.y, COUCH.w, COUCH.h, s));
 
 // What the acts bring along: [width, height, how many times smaller it is drawn].
+/** @type {Record<PropName, [number, number, number]>} */
 export const PROPS = {
   potterywheel: [23, 27, 1], potterywheelfail: [23, 27, 1],
   basketball: [18, 16, 2], chicken: [24, 24, 1], "chicken-bite": [11, 12, 1],
 };
-/** A prop, the middle of its bottom edge at (x, y). */
+/** A prop, the middle of its bottom edge at (x, y).
+ *  @type {(name: PropName, at: Point, s: number) => NativeElement} */
 export function propAt(name, [x, y], s) {
   const [w, h, less] = PROPS[name];
   return picture(`${ART}/${name}.png`, x * less - w / 2, y * less - h, w, h, s / less);
 }
 
-/** The study table with its computer. */
+/** The study table with its computer.
+ *  @type {(s: number) => NativeElement[]} */
 export const studyTable = (s) => [
   picture(`${ART}/table.png`, TABLE.x, TABLE.y, TABLE.w, TABLE.h, s),
   picture(`${ART}/computer.png`, COMPUTER.x, COMPUTER.y, COMPUTER.w, COMPUTER.h, s),
 ];
 
-/** A frame of the smoke that comes out of the passage, drawn at a third of its size. */
+/** A frame of the smoke that comes out of the passage, drawn at a third of its size.
+ *  @type {(i: number, s: number) => NativeElement} */
 export const smoke = (i, s) =>
   picture(`${ART}/smoke-${i}.png`, (PASSAGE_SPOT[0] - 25) * 3, (PASSAGE_SPOT[1] - 50) * 3, 150, 150, s / 3);
 
 /** The scale that fills the pane's width with the room, capped so a table
  *  worker's "!" fits the height (snapped to a whole multiple when close and
- *  within the cap, so pixels stay square; never below 1× or above 3×). */
+ *  within the cap, so pixels stay square; never below 1× or above 3×).
+ *  @type {(w: number, h: number) => number} */
 export function fitScale(w, h) {
   const cap = Math.min(3, Math.max(1, h / BANG_CLEARANCE));
   const s = Math.min(cap, Math.max(1, w / ROOM.w));
