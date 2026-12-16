@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOM, fitScale } from "../mod/room.js";
 
-const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layout/hawkthorne-study-room.json"), "utf8"));
+const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layout/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
 
 test("only the edge between the terminals and the Study Room can be dragged", () => {

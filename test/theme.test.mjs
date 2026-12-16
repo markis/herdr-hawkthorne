@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const read = (f) => JSON.parse(readFileSync(join(import.meta.dirname, "..", f), "utf8"));
-const theme = read("theme/hawkthorne-study-room.json");
+const theme = read("theme/hawkthorne.json");
 const c = theme.colors;
 
 const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -25,7 +25,7 @@ test("terminal colours are readable, apart from black", () => {
 });
 
 test("the layout uses this theme and a font that ships with Herdr", () => {
-  const layout = read("layout/hawkthorne-study-room.json");
-  assert.equal(layout.theme, "hawkthorne-study-room");
+  const layout = read("layout/hawkthorne.json");
+  assert.equal(layout.theme, "hawkthorne");
   assert.equal(layout.ui_font, "JetBrains Mono");
 });

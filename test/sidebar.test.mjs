@@ -21,7 +21,7 @@ test("the patch refuses a sidebar it doesn't recognise", () => {
 });
 
 test("an agent nobody plays keeps its program icon", () => {
-  globalThis.herdr = { shared: { "hsr.cast": { t1: "shirley" } } };
+  globalThis.herdr = { shared: { "hawkthorne.cast": { t1: "shirley" } } };
   const icon = { calls: [] };
   assert.equal(portrait("t2", icon), icon);
   assert.match(JSON.stringify(portrait("t1", icon).calls.map(([n, a]) => [n, a?.calls])), /size/);

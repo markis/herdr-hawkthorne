@@ -1,8 +1,8 @@
-# hawkthorne-study-room
+# Hawkthorne
 
 Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
-A [herdr-app](https://herdr.dev) mod.
+A [herdr-app](https://herdr.dev) mod, named after the game but not the game itself.
 
 ## What it is
 
@@ -18,16 +18,16 @@ A [herdr-app](https://herdr.dev) mod.
 
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do
-hawkthorne-study-room.demo` toggles demo mode, which also runs on its own
+hawkthorne.demo` toggles demo mode, which also runs on its own
 whenever no live agents exist.
 
 ## Repo layout
 
 - `mod/` — the mod's source (JS, mod.json, RECIPE.md, ATTRIBUTION.md);
-  `install.sh` syncs it into `~/.config/herdr-app/mods/hawkthorne-study-room/`
-- `layout/hawkthorne-study-room.json` — the optional layout: the default
+  `install.sh` syncs it into `~/.config/herdr-app/mods/hawkthorne/`
+- `layout/hawkthorne.json` — the optional layout: the default
   Herdr window (sidebar + tab bar) with the Study Room as a bottom strip
-- `theme/hawkthorne-study-room.json` — the layout's colours, taken from the room art
+- `theme/hawkthorne.json` — the layout's colours, taken from the room art
 - `sidebar/faces.js` — puts each agent's character in the Agents list
 - `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to one
   commit: the sprite sheets, animations, props and `studyroom.tmx` the tools read
@@ -56,7 +56,7 @@ fetch the game (about 180 MB on disk).
 ```
 
 herdr-app hot-reloads the mod on every file save, so editing files directly
-in `~/.config/herdr-app/mods/hawkthorne-study-room/` gives instant feedback;
+in `~/.config/herdr-app/mods/hawkthorne/` gives instant feedback;
 copy changes back into `mod/` to commit them.
 
 ## Test

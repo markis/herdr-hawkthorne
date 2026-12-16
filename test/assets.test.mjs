@@ -14,9 +14,9 @@ const ROOT = join(import.meta.dirname, "..");
 let assets;
 
 before(() => {
-  const HOME = mkdtempSync(join(tmpdir(), "hsr-"));
+  const HOME = mkdtempSync(join(tmpdir(), "hawkthorne-"));
   for (const tool of ["extract-frames", "bake-room"]) execFileSync(process.execPath, [join(ROOT, `tools/${tool}.mjs`)], { env: { ...process.env, HOME } });
-  assets = join(HOME, ".config/herdr-app/mods/hawkthorne-study-room/assets");
+  assets = join(HOME, ".config/herdr-app/mods/hawkthorne/assets");
 });
 
 const px = (img, x, y) => [...img.rgba.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];

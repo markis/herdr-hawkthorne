@@ -7,7 +7,7 @@ import { div } from "gpui-kit";
 import { bordered } from "./picture.js";
 import { CHARS, FRAME } from "./assets/characters/data.js";
 
-const ART = "mods/hawkthorne-study-room/assets/characters";
+const ART = "mods/hawkthorne/assets/characters";
 const cell = (name, [c, r]) => `${ART}/${name}/${c}_${r}.png`;
 
 /** The frame table for a pose, falling back to idle. */

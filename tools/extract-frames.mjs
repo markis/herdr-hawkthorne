@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { readPng, writePng, crop, bordered } from "./png.mjs";
 import { ANIMATIONS, character, sheet as sheetOf } from "./source.mjs";
 
-const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne-study-room");
+const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/characters");
 
 const FRAME = 48;
@@ -23,7 +23,7 @@ const NAMES = {
   dean: "Dean Pelton", chang: "Ben Chang", leonard: "Leonard", garrett: "Garrett",
   fatneil: "Fat Neil", vicki: "Vicki",
 };
-// The poses the Study Room mod uses, in priority order.
+// The poses the mod uses, in priority order.
 const POSES = ["idle", "walk", "rest", "interact", "depressed", "dance", "jump", "hurt", "kneel", "towards", "dead",
   "gaze", "gazeidle", "punch", "kick", "acquire", "throw"];
 

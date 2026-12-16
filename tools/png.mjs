@@ -1,4 +1,4 @@
-// Minimal PNG codec for the Study Room build tools: decode (8-bit, color types
+// Minimal PNG codec for the build tools: decode (8-bit, color types
 // 0/2/3/4/6, no interlace) and encode (RGBA 8-bit). Node built-ins only.
 
 import { inflateSync, deflateSync } from "node:zlib";

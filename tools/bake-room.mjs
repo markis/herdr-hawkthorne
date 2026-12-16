@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
 import { STUDY_ROOM, TILESET, prop } from "./source.mjs";
 
-const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne-study-room");
+const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/room");
 
 const tmx = readFileSync(STUDY_ROOM, "utf8");

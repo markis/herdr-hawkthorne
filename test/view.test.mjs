@@ -1,6 +1,6 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import StudyRoom from "../mod/main.js";
+import Hawkthorne from "../mod/main.js";
 import { HEIGHTS } from "../mod/assets/characters/data.js";
 import { BALL_SPOT, TRASHCAN } from "../mod/room.js";
 
@@ -23,7 +23,7 @@ const labels = (tree) => [...elements(tree)].map((el) => prop(el, "child")).filt
 
 /** The view in a 1392×300 pane (2×), redrawn only when its own timer asks for it. */
 function room(statuses) {
-  const view = new StudyRoom();
+  const view = new Hawkthorne();
   let tickFn = null, dirty = true, now = Date.now();
   const cx = {
     focus_handle: () => ({ focus() {} }), spawn: (fn) => { fn(cx); }, notify: () => { dirty = true; },
@@ -164,12 +164,12 @@ test("the room publishes who plays whom, only when that changes", () => {
   const r = room({ a: "working", b: "idle" });
   r.run(3000);
   const { shared, sets } = globalThis.herdr;
-  assert.deepEqual(shared["hsr.cast"], { a: r.char("a").char, b: r.char("b").char });
-  assert.equal(sets.filter((key) => key === "hsr.cast").length, 1);
+  assert.deepEqual(shared["hawkthorne.cast"], { a: r.char("a").char, b: r.char("b").char });
+  assert.equal(sets.filter((key) => key === "hawkthorne.cast").length, 1);
 });
 
 test("demo agents are not published", () => {
   const r = room({});
   r.run(1000);
-  assert.equal(globalThis.herdr.shared?.["hsr.cast"], undefined);
+  assert.equal(globalThis.herdr.shared?.["hawkthorne.cast"], undefined);
 });

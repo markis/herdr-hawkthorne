@@ -1,4 +1,4 @@
-# Study Room F
+# Hawkthorne
 
 Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F
@@ -28,14 +28,14 @@ The mod docks as a bottom strip in any layout (`mod.json: place "bottom"`).
 The dedicated layout is a copy of the default Herdr window — sidebar
 (`sheet-side`), tab bar (`sheet-tabs`), pane headers, the Files/Changes panel
 — with the Study Room added as a resizable strip under the terminal area.
-Open it via Settings → Layouts → **Study Room F**, or
-`herdr-app do layout.switch '{"name":"hawkthorne-study-room"}'`.
+Open it via Settings → Layouts → **Hawkthorne**, or
+`herdr-app do layout.switch '{"name":"hawkthorne"}'`.
 
 - **Click a character** to focus that agent's pane, or to peek at a helper that
   has none
 - **Hover** for the agent's title, character and status
 - **D** (with the strip focused) or the command palette's
-  *Study Room: toggle demo mode* — six demo agents cycle through all four
+  *Hawkthorne: toggle demo mode* — six demo agents cycle through all four
   states; demo also runs automatically whenever no live agents exist
 
 ## How it was built
@@ -74,4 +74,4 @@ something on show changes. Phase 1 findings, as recorded:
 
 Rebuild the assets from upstream with `node tools/extract-frames.mjs` and
 `node tools/bake-room.mjs` in the project repo (~/src/herdr-hawkthorne);
-`herdr-app check mods/hawkthorne-study-room` validates a change.
+`herdr-app check mods/hawkthorne` validates a change.

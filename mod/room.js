@@ -6,7 +6,7 @@
 
 import { picture } from "./picture.js";
 
-const ART = "mods/hawkthorne-study-room/assets/room";
+const ART = "mods/hawkthorne/assets/room";
 
 export const ROOM = { w: 696, h: 336, floor: 306 };
 // New agents appear at the room's door (drawn at x 456-480 in the map art).

@@ -1,4 +1,4 @@
-// hawkthorne-study-room — Greendale's Study Room F as a live view of your Herdr
+// hawkthorne — Greendale's Study Room F as a live view of your Herdr
 // agents. Each agent becomes a Community character in the pixel-art style of
 // Journey to the Center of Hawkthorne: working = busy at a table along the
 // wall, blocked = standing hop with a pulsing "!", done = a brief celebratory
@@ -22,13 +22,13 @@ import { PLATE, named, plateTop } from "./plates.js";
 import { plan, poseFor, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
-const ART = "mods/hawkthorne-study-room/assets";
+const ART = "mods/hawkthorne/assets";
 const TICK = 100;
 const DISPLAY = Object.fromEntries(CAST);
 const stop = (_e, cx) => cx.stop_propagation();
 const px = (v, s) => Math.round(v * s);
 
-export default class StudyRoom extends View {
+export default class Hawkthorne extends View {
   init(_props, cx) {
     this.chars = new Map();
     this.timer = null;
@@ -43,8 +43,8 @@ export default class StudyRoom extends View {
       for (;;) {
         const c = await nextCommand();
         const cmd = typeof c === "string" ? c : c?.command ?? c?.name;
-        if (cmd === "demo" || cmd === "hawkthorne-study-room.demo") {
-          setShared("hsr.demo", shared("hsr.demo") !== true);
+        if (cmd === "demo" || cmd === "hawkthorne.demo") {
+          setShared("hawkthorne.demo", shared("hawkthorne.demo") !== true);
           cx.notify();
         } else if (cmd === "focus") {
           this.handle.focus();
@@ -85,7 +85,7 @@ export default class StudyRoom extends View {
     const key = JSON.stringify(cast);
     if (key === this.cast || checking()) return;
     this.cast = key;
-    cx.spawn(async () => setShared("hsr.cast", cast));
+    cx.spawn(async () => setShared("hawkthorne.cast", cast));
   }
 
   /** One shared data timer while something needs frames; nothing ticks when the room is still. */
@@ -162,7 +162,7 @@ export default class StudyRoom extends View {
     this.live = Boolean(window()?.visible);
 
     const live = everyone(agents(), terminals());
-    const demo = live.length === 0 || shared("hsr.demo") === true;
+    const demo = live.length === 0 || shared("hawkthorne.demo") === true;
     const people = demo ? demoAgents(now) : live;
 
     plan(this.chars, people, now);
@@ -243,7 +243,7 @@ export default class StudyRoom extends View {
       })
       .track_focus(this.handle)
       .on_key_down((e, cx2) => {
-        if (e.key === "d") { setShared("hsr.demo", shared("hsr.demo") !== true); cx2.notify(); }
+        if (e.key === "d") { setShared("hawkthorne.demo", shared("hawkthorne.demo") !== true); cx2.notify(); }
       })
       .child(room);
   }
