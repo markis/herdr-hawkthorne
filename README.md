@@ -70,6 +70,21 @@ node --import ./test/setup.mjs --test test/*.test.mjs
 
 Runs the mod's logic under plain Node with the host modules stubbed.
 
+## Lint
+
+The linters are pinned in `.config/mise.toml` and run by
+[hk](https://hk.jdx.dev) from `.config/hk.pkl`.
+
+```sh
+mise trust && mise install            # once: get the tools
+mise x -- hk install --legacy --mise  # once: lint staged files on every commit
+mise x -- hk check --all              # lint everything
+mise x -- hk fix --all                # apply the fixes the linters can make
+```
+
+`--legacy` installs a hook script, which every Git runs. Git before 2.54, such as
+Apple's, silently skips the newer kind.
+
 ## Licensing
 
 The code in this repo is under the [MIT License](LICENSE). That does not cover

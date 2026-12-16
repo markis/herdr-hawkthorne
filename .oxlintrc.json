@@ -1,0 +1,15 @@
+{
+  "plugins": ["eslint", "unicorn", "oxc", "import"],
+  "env": { "node": true, "es2024": true },
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "eqeqeq": "error",
+    "no-undef": "error",
+    "no-unused-vars": "error",
+    "prefer-const": "error",
+    "import/named": "error",
+    "import/no-cycle": "error",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off"
+  }
+}

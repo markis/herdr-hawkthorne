@@ -37,12 +37,12 @@ export default class Hawkthorne extends View {
     this.rave = { count: 0, until: 0 };
     this.handle = cx.focus_handle();
     if (checking()) return;
-    cx.spawn(async (cx) => {
+    cx.spawn(async (cx2) => {
       for (;;) {
         const cmd = await nextCommand();
         if (cmd === "demo") {
           setShared("hawkthorne.demo", shared("hawkthorne.demo") !== true);
-          cx.notify();
+          cx2.notify();
         } else if (cmd === "focus") {
           this.handle.focus();
         }
@@ -238,8 +238,8 @@ export default class Hawkthorne extends View {
     this.tick(cx, this.live && !checking() && people.length > 0);
 
     return div().id("root").size_full().relative().overflow_hidden().bg(t.canvas)
-      .on_size_change((s, cx2) => {
-        if (s.width !== this.pw || s.height !== this.ph) { this.pw = s.width; this.ph = s.height; cx2.notify(); }
+      .on_size_change(({ width, height }, cx2) => {
+        if (width !== this.pw || height !== this.ph) { this.pw = width; this.ph = height; cx2.notify(); }
       })
       .track_focus(this.handle)
       .on_key_down((e, cx2) => {

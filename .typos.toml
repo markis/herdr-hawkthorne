@@ -1,0 +1,2 @@
+[default.extend-words]
+paeth = "paeth" # a PNG row filter, named after its inventor

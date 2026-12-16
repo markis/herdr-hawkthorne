@@ -320,7 +320,7 @@ function idleDecision(chars, c, now) {
 /** Advance every character's plan against the live agent list. */
 export function plan(chars, list, now) {
   const alive = new Set(list.map((a) => a.address));
-  for (const addr of [...chars.keys()]) if (!alive.has(addr)) chars.delete(addr);
+  for (const addr of chars.keys()) if (!alive.has(addr)) chars.delete(addr);
   for (const a of list) {
     let c = chars.get(a.address);
     if (!c) {

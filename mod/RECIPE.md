@@ -12,8 +12,9 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
   if it would be on top of someone
 - **done** — dances for a few seconds, after finding room if it was at a table.
   The third agent to finish sets off a nine-second rave
-- **idle** — wanders, chats (now and then with a line from the show), spars, studies the wall, mopes, throws paper at the
-  trash can, or naps, on a couch if one is free
+- **idle** — wanders, chats (now and then with a line from the show), spars,
+  studies the wall, mopes, throws paper at the trash can, or naps, on a couch if
+  one is free
 - New agents enter through the door one at a time (if someone is in the doorway,
   they start at a free spot); agents that close leave and free their place
 - Everyone keeps their own spot: nobody stops where there is no room, though

@@ -1,0 +1,22 @@
+/// hk config: the pre-commit hook and `hk check` run exactly these steps, with
+/// versions pinned in .config/mise.toml.
+amends "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Builtins.pkl"
+
+local linters = new Mapping {
+  ["oxlint"] = Builtins.ox_lint
+  ["shellcheck"] = Builtins.shellcheck
+  ["shfmt"] = Builtins.shfmt
+  ["markdownlint"] = Builtins.markdown_lint
+  ["typos"] = Builtins.typos
+}
+
+// The hook only reports problems. Run `hk fix` to apply fixes.
+hooks {
+  ["pre-commit"] {
+    fix = false
+    steps = linters
+  }
+}
+
+steps = linters
