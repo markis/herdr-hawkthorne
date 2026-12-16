@@ -27,7 +27,7 @@ const POSES = {
   climb: "gazeholdwalk",
   // reaching out to something in front of them, for those who face us
   interact: "interact",
-  crawl: "crawlwalk", crouch: "crouch", jump: "jump",
+  crawl: "crawlwalk", crouch: "crouch", jump: "jump", hold: "hold", holdwalk: "holdwalk",
 };
 
 /** Expand an anim8 quad string ("2-4,1" or "3,1") into [col,row] pairs. */

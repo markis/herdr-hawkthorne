@@ -2,7 +2,7 @@
 // director who picks the next one. A script is a list of steps (see perform).
 
 import { clear, hash, perform, spotsOf, walkTime } from "./fsm.js";
-import { CHASE_SPOT, COUCH_SPOTS, DOOR, PAINTING_SPOT, PASSAGE_SPOT, TRASHCAN } from "./room.js";
+import { BALL_SPOT, CHASE_SPOT, COUCH_SPOTS, DOOR, PAINTING_SPOT, PASSAGE_SPOT, TRASHCAN } from "./room.js";
 
 const SECOND = 1000, MINUTE = 60 * SECOND;
 // How long between two scenes, at least and at most. Demo mode shows them off.
@@ -126,7 +126,61 @@ function chang({ chars, demo }) {
   return c && [[c, [{ to: [570, 262] }, { peek: 17, ms: demo ? 5 * SECOND : 14 * SECOND }, { pose: "jump", ms: 500 }]]];
 }
 
-export const ACTS = { passage, monkey, lava, vent, seek, handshake, dean, leonard, chang };
+/** The pottery wheel. Not every pot survives it. */
+function pottery({ chars, now }) {
+  const at = [335, 312], c = freeAs({ chars }, "jeff") ?? free({ chars }, at)[0];
+  const wheel = (name) => ({ name, at: [at[0] + 12, 324] });
+  const fine = { prop: wheel("potterywheel") }, fail = { prop: wheel("potterywheelfail") };
+  const attempt = { pose: "interact", dir: "right", ms: 4500, ...fine };
+  const collapse = [{ pose: "jump", ms: 500, ...fail }, { pose: "depressed", ms: 2200, ...fail }];
+  return c && [[c, [
+    { to: at }, attempt, ...collapse, attempt,
+    ...(hash(`pot${now}`) % 2 ? [{ pose: "dance", ms: 2400, ...fine }] : collapse),
+  ]]];
+}
+
+/** Two shoot hoops at the trash can, turn and turn about, best of three. */
+function basketball({ chars, now }) {
+  const right = [BALL_SPOT.x, BALL_SPOT.y], left = [380, 320], [a] = free({ chars }, right);
+  const b = a && free({ chars }, left).find((o) => o !== a);
+  if (!b) return null;
+  const tip = now + Math.max(walkTime(a, right), walkTime(b, left)) + 400, TURN = 2200;
+  const shots = [a, b].map((c) => [0, 1, 2].map((i) => hash(`${c.addr}hoop${i}${now}`) % 5 < 3));
+  const [scoreA, scoreB] = shots.map((s) => s.filter(Boolean).length), over = tip + 6 * TURN;
+  return [[a, right, "left", scoreA - scoreB], [b, left, "right", scoreB - scoreA]].map(([c, spot, dir, lead], k) => [c, [
+    { to: spot },
+    ...shots[k].flatMap((made, i) => {
+      const t = tip + (2 * i + k) * TURN;
+      return [
+        { pose: "idle", dir, ms: 0, until: t },
+        { pose: "acquire", dir, ms: 0, until: t + 800, prop: { name: "basketball", held: [0, -36] } },
+        { pose: "throw", dir, ms: 0, until: t + 1600, toss: { made } },
+      ];
+    }),
+    { pose: "idle", dir, ms: 0, until: over },
+    { pose: lead > 0 ? "dance" : lead < 0 ? "depressed" : "jump", dir, ms: lead ? 2600 : 700 },
+  ]]);
+}
+
+/** Somebody comes back from the cafeteria with chicken fingers, and is mobbed. */
+function chicken({ chars, now, demo }) {
+  const middle = [360, 314], [c, ...fans] = free({ chars }, [DOOR.x, 262]);
+  if (fans.length < 2) return null;
+  const away = demo ? 1500 : 5 * SECOND, big = { prop: { name: "chicken", held: [0, -40] } }, bite = { prop: { name: "chicken-bite", held: [0, -38] } };
+  const back = now + walkTime(c, [DOOR.x, 250]) + away, served = back + walkTime({ at: [DOOR.x, 250] }, middle) + 1800;
+  return [
+    [c, [
+      { to: [DOOR.x, 250] }, { hidden: true, ms: away }, { at: [DOOR.x, 250], to: middle, gait: "holdwalk", ...big },
+      { pose: "hold", ms: 0, until: served, say: "Chicken\nfingers!", ...big }, { pose: "hold", ms: 3600, ...big }, { pose: "dance", ms: 1500 },
+    ]],
+    ...fans.slice(0, 4).map((fan, i) => [fan, [
+      pause(0, { until: back + 150 * i }), { to: [middle[0] + [-34, 34, -66, 66][i], 314], hurry: true },
+      { pose: "jump", ms: 0, until: served + 250 * i }, { pose: "acquire", ms: 2600, ...bite }, { pose: "dance", ms: 1500 },
+    ]]),
+  ];
+}
+
+export const ACTS = { passage, monkey, lava, vent, seek, handshake, dean, leonard, chang, pottery, basketball, chicken };
 
 /** Puts an act on if everyone in it can have the room it needs. */
 export function start(name, stage) {

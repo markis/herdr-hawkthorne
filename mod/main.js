@@ -12,7 +12,7 @@
 
 import { View, div } from "gpui-kit";
 import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
-import { ROOM, TABLE_DEPTH, BANG_TOP, CAN_DEPTH, COUCH, COUCH_DEPTH, couches, roomBack, smoke, studyTable, trashcan, fitScale } from "./room.js";
+import { ROOM, TABLE_DEPTH, BANG_TOP, CAN_DEPTH, COUCH, COUCH_DEPTH, couches, propAt, roomBack, smoke, studyTable, trashcan, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
@@ -75,7 +75,7 @@ export default class Hawkthorne extends View {
       const k = frameAt(c.char, pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
       const staged = stageDue(c, now);
-      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${speech(c, now) ?? ""};`;
+      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${speech(c, now) ?? ""};`;
     }
     return s;
   }
@@ -120,6 +120,7 @@ export default class Hawkthorne extends View {
     if (this.live && c.leg?.hop) b = b.loop("top", { from: P(-48), to: P(-60), period: 320 });
     if (this.live && c.phase === "blocked") b = b.loop("top", { from: P(-48), to: P(-53), period: 420 });
     el = el.child(b);
+    if (c.prop?.held) el = el.child(propAt(c.prop.name, c.prop.held, s));
 
     if (a.status === "blocked") {
       el = el.child(div().absolute().left(P(-8)).top(P(-72)).w(P(16)).h(P(20)).rounded(Math.max(3, P(4))).bg(t.blocked)
@@ -212,6 +213,7 @@ export default class Hawkthorne extends View {
       if (c.hidden) continue;
       drawn.add(a.address);
       if (c.leg && !this.drawn.has(a.address)) this.waiting = true;
+      if (c.prop?.at) front.push(prop([propAt(c.prop.name, c.prop.at, s)], c.prop.at[1]));
       // depth: where they are on screen right now (mid-leg interpolates)
       let yy = c.at[1];
       if (c.leg) {
@@ -233,7 +235,7 @@ export default class Hawkthorne extends View {
     // the table; the monkey on the table tops them all
     front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
-    // thrown things: paper balls at the trash can
+    // thrown things: paper balls and basketballs at the trash can
     const thrown = [];
     for (const c of this.chars.values()) {
       if (c.ball && (now < c.ball.t1 || !c.made)) {
@@ -241,9 +243,10 @@ export default class Hawkthorne extends View {
         const starting = ballState(b, now) === "hand";
         const flight = { duration: Math.max(16, b.t1 - now), easing: "linear" };
         // the transition has to exist before the move it animates
-        thrown.push(div().id(`ball-${c.addr}`).absolute().left(px(starting ? b.x0 : b.x1, s)).top(px(starting ? b.y0 : b.y1, s))
-          .size(Math.max(3, px(4, s))).rounded(Math.max(1, px(2, s))).bg("#f4f2e8")
-          .transition("left", flight).transition("top", flight));
+        const ball = div().id(`ball-${c.addr}`).absolute().left(px(starting ? b.x0 : b.x1, s)).top(px(starting ? b.y0 : b.y1, s))
+          .transition("left", flight).transition("top", flight);
+        thrown.push(b.prop ? ball.w(0).h(0).child(propAt(b.prop, [0, 4], s))
+          : ball.size(Math.max(3, px(4, s))).rounded(Math.max(1, px(2, s))).bg("#f4f2e8"));
       }
     }
 
