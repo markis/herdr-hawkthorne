@@ -15,12 +15,13 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - **idle** — wanders, chats (now and then with a line from the show), spars,
   studies the wall, mopes, throws paper at the trash can, or naps, on a couch if
   one is free
-- Every four to nine minutes, the idle put on an act: the secret passage behind
-  the crooked painting, the monkey that steals a spoon off the table, the floor
-  is lava, a crawl through the vent, hide and seek, Troy and Abed's handshake,
-  the Dean's entrance, telling Leonard to shut up, or Chang lurking behind the
-  couch. Only one is on at a time, and it needs enough idle agents, or the right
-  character. In demo mode they come every few seconds
+- Every four to nine minutes, the idle put on an act: the secret passage
+  behind the crooked painting, the monkey that steals a spoon off the table,
+  the floor is lava, a crawl through the vent, hide and seek, Troy and Abed's
+  handshake, the Dean's entrance, telling Leonard to shut up, Chang lurking
+  behind the couch, the pottery wheel, basketball at the trash can, or chicken
+  fingers. Only one is on at a time, and it needs enough idle agents, or the
+  right character. In demo mode they come every few seconds
 - Anyone whose agent stops being idle drops out of the act at once, and is never
   left out of sight
 - New agents enter through the door one at a time (if someone is in the doorway,

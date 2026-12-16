@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
-import { COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, prop } from "./source.mjs";
+import { BASKETBALL, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, prop } from "./source.mjs";
 
 const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/room");
@@ -55,9 +55,14 @@ for (const { name, gids } of layers) {
 mkdirSync(OUT, { recursive: true });
 writePng(join(OUT, "room.png"), bordered(room));
 
-for (const name of ["table", "trashcan", "couch2", "rave-lights"]) {
+for (const name of ["table", "trashcan", "couch2", "rave-lights", "potterywheel", "potterywheelfail"]) {
   writePng(join(OUT, `${name}.png`), bordered(readPng(prop(name))));
 }
+
+writePng(join(OUT, "basketball.png"), bordered(readPng(BASKETBALL)));
+const chicken = readPng(CHICKEN); // a big one, and a small one below it
+writePng(join(OUT, "chicken.png"), bordered(crop(chicken, 0, 0, 24, 24)));
+writePng(join(OUT, "chicken-bite.png"), bordered(crop(chicken, 2, 25, 11, 12)));
 
 // the terminal in the middle of the first frame of the game's scanning animation
 writePng(join(OUT, "computer.png"), bordered(crop(readPng(COMPUTER), 26, 1, 19, 18)));

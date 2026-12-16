@@ -198,3 +198,35 @@ test("handshake: Troy and Abed, face to face and in time", () => {
   });
   assert.ok(shakes > 4);
 });
+
+test("pottery: the wheel is there while somebody is at it, and the first pot collapses", () => {
+  const r = playing("pottery"), [c] = players(r), seen = [];
+  r.run(60_000, () => { if (c.prop && seen.at(-1) !== c.prop.name) seen.push(c.prop.name); return !c.act && "stop"; });
+  assert.deepEqual(seen.slice(0, 3), ["potterywheel", "potterywheelfail", "potterywheel"]);
+  assert.equal(c.prop, null);
+});
+
+test("basketball: one ball, three shots each, and the better shot celebrates", () => {
+  const r = playing("basketball"), two = players(r), shots = new Map(two.map((c) => [c, []]));
+  const ended = new Map();
+  r.run(60_000, (now) => {
+    assert.ok(two.filter((c) => c.prop || (c.ball && (now < c.ball.t1 || !c.made))).length <= 1, "one ball at a time");
+    for (const c of two) {
+      if (c.ball && !shots.get(c).some((b) => b.t0 === c.ball.t0)) shots.get(c).push({ t0: c.ball.t0, made: c.made });
+      if (c.act && !c.leg) ended.set(c, poseFor(c, now));
+    }
+    return r.scene.act === null && "stop";
+  });
+  const [a, b] = two.map((c) => shots.get(c));
+  assert.deepEqual([a.length, b.length], [3, 3]);
+  const score = (s) => s.filter((x) => x.made).length, [winner, loser] = score(a) >= score(b) ? two : [two[1], two[0]];
+  assert.deepEqual([ended.get(winner), ended.get(loser)], score(a) === score(b) ? ["jump", "jump"] : ["dance", "depressed"]);
+  assert.ok(two.every((c) => c.ball === null));
+});
+
+test("chicken: brought in through the door, and everyone gets some", () => {
+  const r = playing("chicken"), all = players(r), had = new Map();
+  r.run(60_000, () => { for (const c of all) if (c.prop) had.set(c.char, c.prop.name); return r.scene.act === null && "stop"; });
+  assert.equal(had.size, all.length);
+  assert.equal([...had.values()].filter((name) => name === "chicken").length, 1);
+});

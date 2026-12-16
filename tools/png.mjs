@@ -1,11 +1,11 @@
-// Minimal PNG codec for the build tools: decode (8-bit palette or RGBA, no
-// interlace, which is all the game uses) and encode (RGBA). Node built-ins only.
+// Minimal PNG codec for the build tools: decode (a palette of up to 8 bits,
+// or RGBA, no interlace, which is all the game uses) and encode (RGBA). Node built-ins only.
 
 import { inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const BPP = { 3: 1, 6: 4 }; // bytes per pixel, by color type
+const CHANNELS = { 3: 1, 6: 4 }; // by color type
 
 const crcTable = (() => {
   const t = new Int32Array(256);
@@ -60,11 +60,11 @@ function decodePng(buf) {
     else if (type === "IDAT") idat.push(data);
     else if (type === "IEND") break;
   }
-  const bpp = BPP[ctype];
-  if (depth !== 8 || interlace || !bpp) throw new Error(`unsupported PNG: bit depth ${depth}, color type ${ctype}, interlace ${interlace}`);
+  const bpp = CHANNELS[ctype]; // bytes per pixel
+  if ((depth !== 8 && ctype !== 3) || depth > 8 || interlace || !bpp) throw new Error(`unsupported PNG: bit depth ${depth}, color type ${ctype}, interlace ${interlace}`);
 
   const raw = inflateSync(Buffer.concat(idat));
-  const stride = w * bpp;
+  const stride = Math.ceil((w * bpp * depth) / 8);
   const px = new Uint8Array(raw.length - h); // filtered rows removed
   const prev = new Uint8Array(stride);
   let src = 0, dst = 0;
@@ -90,7 +90,9 @@ function decodePng(buf) {
   const rgba = new Uint8Array(w * h * 4);
   if (ctype === 6) rgba.set(px);
   else for (let i = 0; i < w * h; i++) {
-    const idx = px[i];
+    // pixels of fewer than 8 bits are packed, the leftmost in the highest bits
+    const x = i % w, byte = px[Math.floor(i / w) * stride + Math.floor((x * depth) / 8)];
+    const idx = (byte >> (8 - depth - ((x * depth) % 8))) & ((1 << depth) - 1);
     rgba.set(palette.subarray(idx * 3, idx * 3 + 3), i * 4);
     rgba[i * 4 + 3] = trns && idx < trns.length ? trns[idx] : 255;
   }

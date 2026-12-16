@@ -85,6 +85,17 @@ export const CAN_DEPTH = TRASHCAN.y + 17, COUCH_DEPTH = COUCH.y + COUCH.h;
 export const trashcan = (s) => [picture(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s)];
 export const couches = (s) => [0, COUCH.w].map((dx) => picture(`${ART}/couch2.png`, COUCH.x + dx, COUCH.y, COUCH.w, COUCH.h, s));
 
+// What the acts bring along: [width, height, how many times smaller it is drawn].
+export const PROPS = {
+  potterywheel: [23, 27, 1], potterywheelfail: [23, 27, 1],
+  basketball: [18, 16, 2], chicken: [24, 24, 1], "chicken-bite": [11, 12, 1],
+};
+/** A prop, the middle of its bottom edge at (x, y). */
+export function propAt(name, [x, y], s) {
+  const [w, h, less] = PROPS[name];
+  return picture(`${ART}/${name}.png`, x * less - w / 2, y * less - h, w, h, s / less);
+}
+
 /** The study table with its computer. */
 export const studyTable = (s) => [
   picture(`${ART}/table.png`, TABLE.x, TABLE.y, TABLE.w, TABLE.h, s),
