@@ -69,7 +69,10 @@ Runs the mod's logic under plain Node with the host modules stubbed.
 
 ## Licensing
 
-None of the game's art is in this repo. It comes from the submodule, and the
+The code in this repo is under the [MIT License](LICENSE). That does not cover
+the game's art.
+
+None of that art is in this repo. It comes from the submodule, and the
 tools bake it on your machine. It is © Project Hawkthorne contributors and
 **CC BY-NC**: non-commercial use only, with credit, which also covers the baked
 files in your mods folder and any screenshots. See `mod/ATTRIBUTION.md`. The
