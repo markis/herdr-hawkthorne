@@ -4,7 +4,10 @@
 import { inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 
+/** @typedef {{ width: number, height: number, rgba: Uint8Array }} Image four bytes a pixel */
+
 const SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+/** @type {Record<number, number>} */
 const CHANNELS = { 3: 1, 6: 4 }; // by color type
 
 const crcTable = (() => {
@@ -17,12 +20,14 @@ const crcTable = (() => {
   return t;
 })();
 
+/** @type {(buf: Uint8Array) => number} */
 const crc32 = (buf) => {
   let c = 0xffffffff;
   for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 };
 
+/** @type {(type: string, data: Uint8Array) => Buffer} */
 const chunk = (type, data) => {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length);
@@ -32,17 +37,23 @@ const chunk = (type, data) => {
   return Buffer.concat([len, body, crc]);
 };
 
+/** @type {(a: number, b: number, c: number) => number} */
 function paeth(a, b, c) {
   const p = a + b - c;
   const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-/** Decode a PNG into { width, height, rgba: Uint8Array } */
+/** Decode a PNG into { width, height, rgba: Uint8Array }
+ *  @type {(buf: Buffer) => Image} */
 function decodePng(buf) {
   if (!buf.subarray(0, 8).equals(SIG)) throw new Error("not a PNG");
   let pos = 8, w = 0, h = 0, depth = 8, ctype = 0, interlace = 0;
-  let palette = null, trns = null;
+  /** @type {Buffer | null} */
+  let palette = null;
+  /** @type {Buffer | null} */
+  let trns = null;
+  /** @type {Buffer[]} */
   const idat = [];
   while (pos < buf.length) {
     const len = buf.readUInt32BE(pos);
@@ -89,6 +100,7 @@ function decodePng(buf) {
 
   const rgba = new Uint8Array(w * h * 4);
   if (ctype === 6) rgba.set(px);
+  else if (!palette) throw new Error("unsupported PNG: it has no palette");
   else for (let i = 0; i < w * h; i++) {
     // pixels of fewer than 8 bits are packed, the leftmost in the highest bits
     const x = i % w, byte = px[Math.floor(i / w) * stride + Math.floor((x * depth) / 8)];
@@ -99,7 +111,8 @@ function decodePng(buf) {
   return { width: w, height: h, rgba };
 }
 
-/** Encode RGBA 8-bit PNG data ({ width, height, rgba }) to a Buffer */
+/** Encode RGBA 8-bit PNG data ({ width, height, rgba }) to a Buffer
+ *  @type {(img: Image) => Buffer} */
 function encodePng(img) {
   const { width: w, height: h, rgba } = img;
   const ihdr = Buffer.alloc(13);
@@ -120,10 +133,13 @@ function encodePng(img) {
   ]);
 }
 
+/** @type {(path: string) => Image} */
 export const readPng = (path) => decodePng(readFileSync(path));
+/** @type {(path: string, img: Image) => void} */
 export const writePng = (path, img) => writeFileSync(path, encodePng(img));
 
-/** Crop an image to a sub-rectangle */
+/** Crop an image to a sub-rectangle
+ *  @type {(img: Image, x: number, y: number, w: number, h: number) => Image} */
 export function crop(img, x, y, w, h) {
   x = Math.round(x); y = Math.round(y);
   const rgba = new Uint8Array(w * h * 4);
@@ -134,7 +150,8 @@ export function crop(img, x, y, w, h) {
   return { width: w, height: h, rgba };
 }
 
-/** Flip horizontally */
+/** Flip horizontally
+ *  @type {(img: Image) => Image} */
 export function flipH(img) {
   const rgba = new Uint8Array(img.width * img.height * 4);
   for (let y = 0; y < img.height; y++) {
@@ -146,7 +163,8 @@ export function flipH(img) {
   return { width: img.width, height: img.height, rgba };
 }
 
-/** Composite src over dst at (x, y) (alpha blend) */
+/** Composite src over dst at (x, y) (alpha blend)
+ *  @type {(dst: Image, src: Image, x: number, y: number) => Image} */
 export function composite(dst, src, x, y) {
   for (let r = 0; r < src.height; r++) {
     const dy = y + r;
@@ -167,7 +185,8 @@ export function composite(dst, src, x, y) {
 }
 
 /** An image ready for the mod: a 1px transparent border, and transparent pixels
- *  beside the art given its colour, so smoothing at an edge blends in nothing else. */
+ *  beside the art given its colour, so smoothing at an edge blends in nothing else.
+ *  @type {(img: Image) => Image} */
 export function bordered(img) {
   const w = img.width + 2, h = img.height + 2;
   const out = composite(blank(w, h), img, 1, 1), src = out.rgba.slice();
@@ -186,5 +205,6 @@ export function bordered(img) {
   return out;
 }
 
-/** A blank RGBA image */
+/** A blank RGBA image
+ *  @type {(w: number, h: number) => Image} */
 export const blank = (w, h) => ({ width: w, height: h, rgba: new Uint8Array(w * h * 4) });

@@ -5,11 +5,13 @@
 
 import { mkdirSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
 import { BASKETBALL, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, prop } from "./source.mjs";
+/** @import { Image } from "./png.mjs" */
 
-const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
+const MOD = join(homedir(), ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/room");
 
 const tmx = readFileSync(STUDY_ROOM, "utf8");
@@ -20,12 +22,12 @@ const tileset = readPng(TILESET);
 const TCOLS = Math.floor(tileset.width / T);
 
 const layerRe = /<layer[^>]*name="([^"]*)"[^>]*>[\s\S]*?<data[^>]*>([^<]*)<\/data>[\s\S]*?<\/layer>/g;
-let m;
+/** @type {{ name: string, gids: Uint32Array }[]} */
 const layers = [];
-while ((m = layerRe.exec(tmx))) {
-  const data = inflateSync(Buffer.from(m[2].trim(), "base64"));
+for (const [, name, packed] of tmx.matchAll(layerRe)) {
+  const data = inflateSync(Buffer.from(packed.trim(), "base64"));
   const gids = new Uint32Array(data.buffer, data.byteOffset, Math.floor(data.length / 4));
-  layers.push({ name: m[1], gids });
+  layers.push({ name, gids });
 }
 
 // The back wall one tile row further back, seamless, with the carpet repeated
@@ -33,14 +35,13 @@ while ((m = layerRe.exec(tmx))) {
 // the plain striped top of the wall); rows 12-13 are pure carpet — only the
 // background layer's floor tiles, so no wall fixture or side-wall trim repeats
 // down the deeper floor, and no gray border band cuts it short.
-const ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, { src: 12, clean: true }, { src: 12, clean: true }];
+const ROWS = [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((src) => ({ src, clean: false })), { src: 12, clean: true }, { src: 12, clean: true }];
 
 const room = blank(W * T, H * T);
 for (const { name, gids } of layers) {
   for (let y = 0; y < H; y++) {
-    const spec = ROWS[y];
-    const src = typeof spec === "number" ? spec : spec.src;
-    if (spec.clean && name !== "background") continue; // pure carpet: background floor tiles only
+    const { src, clean } = ROWS[y];
+    if (clean && name !== "background") continue; // pure carpet: background floor tiles only
     for (let x = 0; x < W; x++) {
       const raw = gids[src * W + x], gid = raw & 0x1fffffff; // the top three bits are flip flags
       if (raw & 0x60000000) throw new Error(`${name}: tile ${x},${src} has an unsupported flip`);
@@ -80,6 +81,7 @@ for (let i = 0; i < 6; i++) writePng(join(OUT, `smoke-${i}.png`), bordered(crop(
 // and carrying it home
 const monkeys = readPng(prop("anniesboobs"));
 for (let i = 0; i < 3; i++) {
+  /** @type {(row: number) => Image} */
   const cell = (row) => crop(monkeys, i * 24, row * 24, 24, 24);
   const empty = cell(0);
   for (let y = 14; y < 20; y++) empty.rgba.fill(0, (y * 24 + 15) * 4, (y + 1) * 24 * 4);
