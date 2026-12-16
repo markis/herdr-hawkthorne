@@ -56,6 +56,9 @@ function height(cell) {
   return FRAME - Math.floor(top / 4 / FRAME);
 }
 
+// Rows to clear at the top of a pose: Garrett lies under a "CRISIS ALERT" sign.
+const CLEAR_ROWS = { garrett: { dead: 25 } };
+
 const FACE = 22;
 const FACE_DROP = { jeff: 4 }; // past tall hair
 
@@ -88,14 +91,16 @@ for (const name of CAST) {
   // crop every unique cell
   mkdirSync(join(OUT, name), { recursive: true });
   const seen = new Set();
-  for (const table of Object.values(poses)) {
+  for (const [pose, table] of Object.entries(poses)) {
     for (const side of ["both", "left", "right"]) {
       for (const [c, r] of table[side]?.frames ?? []) {
         const key = `${c}_${r}`;
         if (seen.has(key)) continue;
         seen.add(key);
         if (c < 1 || c > 12 || r < 1 || r > 16) throw new Error(`${name}: cell ${c},${r} out of bounds`);
-        writePng(join(OUT, name, `${key}.png`), bordered(crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME)));
+        const cell = crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME);
+        cell.rgba.fill(0, 0, (CLEAR_ROWS[name]?.[pose] ?? 0) * FRAME * 4);
+        writePng(join(OUT, name, `${key}.png`), bordered(cell));
       }
     }
   }
