@@ -33,6 +33,8 @@ const HERDR = `
   export const agents = () => globalThis.herdr.agents;
   export const terminals = () => globalThis.herdr.terminals ?? [];
   export const theme = () => ({});
+  export const props = () => globalThis.herdr.props ?? null;
+  export const layoutOptions = () => globalThis.herdr.options ?? {};
   export const window = () => ({ visible: true });
   export const checking = () => false;
   export const shared = (key) => globalThis.herdr.shared?.[key];

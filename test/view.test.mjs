@@ -23,7 +23,7 @@ const lit = (tree) => [...elements(tree)].some((el) => prop(el, "src")?.endsWith
 const labels = (tree) => [...elements(tree)].map((el) => prop(el, "child")).filter((c) => typeof c === "string");
 
 /** The view in a 1392×300 pane (2×), redrawn only when its own timer asks for it. */
-function room(statuses) {
+function room(statuses, { props = {}, size = [1392, 300], herdr = {} } = {}) {
   const view = new Hawkthorne();
   let tickFn = null, dirty = true, now = Date.now();
   const cx = {
@@ -31,7 +31,7 @@ function room(statuses) {
     timer: { every: (_ms, fn) => { tickFn = fn; return { cancel: () => { tickFn = null; } }; } },
   };
   const show = (next) => {
-    globalThis.herdr = { agents: Object.entries(next).map(([address, status]) => ({ address, status, title: address })) };
+    globalThis.herdr = { ...herdr, props, agents: Object.entries(next).map(([address, status]) => ({ address, status, title: address })) };
     dirty = true;
   };
   const r = { view, tree: null, redraws: 0, show, char: (a) => view.chars.get(a) };
@@ -47,8 +47,10 @@ function room(statuses) {
     }
   };
   r.redraw = () => { dirty = true; draw(); };
-  view.init({}, cx);
-  view.pw = 1392; view.ph = 300;
+  globalThis.herdr = { ...herdr, props };
+  view.init(undefined, cx); // Herdr gives a layout's props through props() only
+  [view.pw, view.ph] = size;
+  r.ticking = () => tickFn !== null;
   show(statuses);
   draw();
   return r;
@@ -286,4 +288,58 @@ test("the monkey's visit can be redrawn at any moment", () => {
   const { t0 } = r.view.scene.visit;
   for (let now = t0; r.view.scene.visit; now += 7) { mock.timers.setTime(now); r.redraw(); }
   mock.timers.setTime(t0 + 60_000);
+});
+
+test("only the copy that the layout's option chooses runs; the others are empty", () => {
+  const herdr = { options: { room: "top" } };
+  const r = room({ a: "working" }, { props: { place: "top" }, herdr });
+  r.run(1000);
+  assert.ok(r.ticking() && byId(r.tree, "u-a"));
+  herdr.options.room = "bottom";
+  r.run(TICK); // Herdr may not redraw a hidden copy, so its own timer has to notice
+  assert.ok(!r.ticking() && r.view.chars.size === 0);
+  r.redraw();
+  assert.equal(byId(r.tree, "room"), undefined);
+  assert.equal(r.ticking(), false);
+  herdr.options.room = "top";
+  r.redraw();
+  assert.ok(r.ticking() && byId(r.tree, "u-a"));
+});
+
+test("a room without a place runs whatever the layout's options are", () => {
+  const r = room({ a: "working" }, { herdr: { options: { room: "top" } } });
+  assert.ok(r.ticking() && byId(r.tree, "room"));
+});
+
+test("the room moves with its cast", () => {
+  const herdr = { options: { room: "sidebar" }, shared: { "hawkthorne.cast": { a: "leonard", b: "nobody" } } };
+  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [268, 150], herdr });
+  assert.equal(r.char("a").char, "leonard");
+  assert.ok(Object.hasOwn(HEIGHTS, r.char("b").char));
+});
+
+test("the close-up goes to whoever is blocked on the timer alone, and slides there", () => {
+  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [295, 150] });
+  r.run(20_000);
+  const left = () => prop(byId(r.tree, "room"), "left");
+  const inView = (id) => { const x = left() + prop(byId(r.tree, `u-${id}`), "left"); return x >= 24 && x <= 295 - 24; };
+  assert.ok(inView("a"));
+  assert.ok(labels(r.tree).includes("a"), "named in the close-up");
+  const before = left();
+  Object.assign(r.char("b"), { at: [600, 320], leg: null, path: null, phase: "stand", act: null, script: null, next: Date.now() + 60_000 });
+  r.show({ a: "working", b: "blocked" });
+  r.run(TICK);
+  assert.ok(left() < before && inView("b"));
+  const slide = byId(r.tree, "room").calls.find(([n, what]) => n === "transition" && what === "left");
+  assert.ok(slide[2].duration > 500);
+  r.show({ a: "working", b: "idle" });
+  r.run(8000);
+  assert.ok(inView("a"), "back at the table");
+});
+
+test("a folded sidebar shows no close-up, but newcomers are still cast", () => {
+  const r = room({ a: "working" }, { props: { place: "sidebar" }, size: [76, 150] });
+  assert.equal(byId(r.tree, "room"), undefined);
+  assert.equal(r.ticking(), false);
+  assert.ok(globalThis.herdr.shared["hawkthorne.cast"].a);
 });

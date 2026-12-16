@@ -5,12 +5,18 @@ import { CAST } from "./assets/characters/data.js";
 import { hash } from "./fsm.js";
 
 /** Cast the characters that have no part yet; nobody already cast changes.
- *  A demo agent says whom it `plays`.
- *  @type {(chars: Characters, people?: Person[]) => void} */
-export function assignCast(chars, people = []) {
+ *  A demo agent says whom it `plays`; `before` is the cast of the room's last copy.
+ *  @type {(chars: Characters, people?: Person[], before?: Record<string, string>) => void} */
+export function assignCast(chars, people = [], before = {}) {
   for (const { address, plays } of people) if (plays) /** @type {Character} */ (chars.get(address)).char ??= plays;
   const all = [...chars.values()];
   const used = new Set(all.map((c) => c.char));
+  for (const c of all) {
+    const part = before[c.addr];
+    if (c.char || used.has(part) || !CAST.some(([name]) => name === part)) continue;
+    c.char = part;
+    used.add(part);
+  }
   /** @type {(c: Character, i: number) => void} */
   const cast = (c, i) => { c.char = CAST[i][0]; used.add(c.char); };
   /** @type {(c: Character) => number} */
