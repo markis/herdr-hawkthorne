@@ -21,6 +21,15 @@ local linters = new Mapping {
     glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
     check = "type-coverage -p . --strict --detail --at-least 100"
   }
+  // both for tools/, with Node's types linked to where TypeScript looks for them
+  ["types-tools"] {
+    glob = List("tools/*", "types/hawkthorne.d.ts", "tsconfig.json")
+    check = """
+      mkdir -p node_modules/@types
+      ln -sfn "$(mise where npm:@types/node)/lib/node_modules/@types/node" node_modules/@types/node
+      tsc -p tools && type-coverage -p tools --strict --detail --at-least 100
+      """
+  }
 }
 
 // The hook only reports problems. Run `hk fix` to apply fixes.

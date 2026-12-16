@@ -4,11 +4,17 @@
 // tables). Node built-ins only.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { readPng, writePng, crop, bordered } from "./png.mjs";
 import { ANIMATIONS, character, sheet as sheetOf } from "./source.mjs";
+/** @import { Image } from "./png.mjs" */
+/** @typedef {keyof typeof NAMES} Name */
+/** @typedef {{ frames: Point[], fps: number }} Frames */
+/** @typedef {[mode: string, cells: string[], seconds: number]} Side how the game loops, its cells, and how long each shows */
+/** @typedef {Record<Dir, Side>} Animation */
 
-const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
+const MOD = join(homedir(), ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/characters");
 
 const FRAME = 48;
@@ -18,13 +24,16 @@ const NAMES = {
   dean: "Dean Pelton", chang: "Ben Chang", leonard: "Leonard", garrett: "Garrett",
   fatneil: "Fat Neil", vicki: "Vicki",
 };
-const CAST = Object.keys(NAMES);
+/** @type {Name[]} */
+const CAST = /** @type {Name[]} */ (Object.keys(NAMES));
 // What a potion turns each of them into, by the game's name for the costume.
+/** @type {Record<Name, string>} */
 const POTION = {
   jeff: "cowboy", britta: "dino", abed: "batman", troy: "bumblebee", annie: "princess", shirley: "glinda", pierce: "wizard",
   dean: "unclesam", chang: "snowman", leonard: "paintball", garrett: "alien", fatneil: "coach", vicki: "knight",
 };
 // The poses the mod draws, by the game's name for them.
+/** @type {Record<Pose, string>} */
 const POSES = {
   idle: "idle", walk: "walk", depressed: "depressed", dance: "dance", dead: "dead", gazeidle: "gazeidle",
   punch: "punch", kick: "kick", acquire: "acquire", throw: "throw",
@@ -35,57 +44,76 @@ const POSES = {
   crawl: "crawlwalk", crouch: "crouch", jump: "jump", hold: "hold", holdwalk: "holdwalk",
 };
 
-/** Expand an anim8 quad string ("2-4,1" or "3,1") into [col,row] pairs. */
+/** Expand an anim8 quad string ("2-4,1" or "3,1") into [col,row] pairs.
+ *  @type {(str: string) => Point[]} */
 function quads(str) {
   const [cols, row] = str.split(",");
   const r = parseInt(row, 10);
   const [a, b] = cols.split("-").map((n) => parseInt(n, 10));
+  /** @type {Point[]} */
   const out = [];
   for (let c = a; c <= (b ?? a); c++) out.push([c, r]);
   return out;
 }
 
-/** One animation entry as { left, right }, each with its frames and speed (0 when it doesn't loop). */
+/** One animation entry as { left, right }, each with its frames and speed (0 when it doesn't loop).
+ *  @type {(entry: Animation) => Record<Dir, Frames>} */
 function anim(entry) {
+  /** @type {(side: Side) => Frames} */
   const side = ([mode, list, dur]) => ({ frames: list.flatMap(quads), fps: mode === "loop" && dur > 0 ? Math.round((1 / dur) * 100) / 100 : 0 });
   return { left: side(entry.left), right: side(entry.right) };
 }
 
-/** How tall the art in a cell stands above its bottom edge. */
+/** How tall the art in a cell stands above its bottom edge.
+ *  @type {(cell: Image) => number} */
 function height(cell) {
   const top = cell.rgba.findIndex((v, i) => i % 4 === 3 && v > 0);
   return FRAME - Math.floor(top / 4 / FRAME);
 }
 
 // Rows to clear at the top of a pose: Garrett lies under a "CRISIS ALERT" sign.
+/** @type {Partial<Record<Name, Partial<Record<Pose, number>>>>} */
 const CLEAR_ROWS = { garrett: { dead: 25 } };
 
 const FACE = 22;
+/** @type {Partial<Record<Name, number>>} */
 const FACE_DROP = { jeff: 4 }; // past tall hair
 
-/** The head of a standing cell, centred. */
+/** The head of a standing cell, centred.
+ *  @type {(cell: Image, name: Name) => Image} */
 function face(cell, name) {
+  /** @type {(x: number, y: number) => boolean} */
   const on = (x, y) => cell.rgba[(y * FRAME + x) * 4 + 3] > 0;
-  const top = FRAME - height(cell), columns = [];
+  const top = FRAME - height(cell);
+  /** @type {number[]} */
+  const columns = [];
   for (let x = 0; x < FRAME; x++) for (let y = top; y < top + 16; y++) if (on(x, y)) { columns.push(x); break; }
-  const left = Math.round((columns[0] + columns.at(-1) + 1) / 2) - FACE / 2;
+  const left = Math.round((columns[0] + columns[columns.length - 1] + 1) / 2) - FACE / 2;
   return crop(cell, left, top + (FACE_DROP[name] ?? 0), FACE, FACE);
 }
 
-const map = JSON.parse(readFileSync(ANIMATIONS, "utf8"));
-const chars = {}, heights = {};
+const map = /** @type {Record<string, Animation>} */ (JSON.parse(readFileSync(ANIMATIONS, "utf8")));
+/** @type {Record<string, Record<Pose, Record<Dir, Frames>>>} */
+const chars = {};
+/** @type {Record<string, number>} */
+const heights = {};
+/** @type {Dir[]} */
+const SIDES = ["left", "right"];
+/** @type {{ name: Name, costume?: string }[]} */
+const SHEETS = CAST.flatMap((name) => [{ name }, { name, costume: POTION[name] }]);
 let total = 0;
 
-for (const [name, costume] of CAST.flatMap((k) => [[k], [k, POTION[k]]])) {
+for (const { name, costume } of SHEETS) {
   const sheet = readPng(sheetOf(name, costume)), key = costume ? `${name}-potion` : name;
-  const overrides = JSON.parse(readFileSync(character(name), "utf8")).animations ?? {};
-  const poses = {};
-  for (const [pose, theirs] of Object.entries(POSES)) poses[pose] = anim(overrides[theirs] ?? map[theirs]);
+  const { animations = {} } = /** @type {{ animations?: Record<string, Animation> }} */ (JSON.parse(readFileSync(character(name), "utf8")));
+  const entries = /** @type {[Pose, string][]} */ (Object.entries(POSES)).map(([pose, theirs]) => /** @type {const} */ ([pose, anim(animations[theirs] ?? map[theirs])]));
+  const poses = /** @type {Record<Pose, Record<Dir, Frames>>} */ (Object.fromEntries(entries));
   // crop every unique cell
   mkdirSync(join(OUT, key), { recursive: true });
+  /** @type {Set<string>} */
   const seen = new Set();
-  for (const [pose, table] of Object.entries(poses)) {
-    for (const side of ["left", "right"]) {
+  for (const [pose, table] of entries) {
+    for (const side of SIDES) {
       for (const [c, r] of table[side].frames) {
         const at = `${c}_${r}`;
         if (seen.has(at)) continue;

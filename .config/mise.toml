@@ -9,6 +9,7 @@ typos = "1.53.0"
 editorconfig-checker = "4.0.2"
 "aqua:rhysd/actionlint" = "1.7.12" # the short name warns that mise prefers a fork
 "npm:markdownlint-cli" = "0.50.1"
+"npm:@types/node" = "26.6.12" # for checking tools/
 "npm:typescript" = "7.0.2" # only checks types; nothing is compiled
 # finds every "any"; it needs the compiler API, which TypeScript 7.0 lacks
 "npm:type-coverage" = { version = "2.31.3", npm_args = "typescript@6.0.2" }
