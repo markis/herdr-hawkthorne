@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
-import { STUDY_ROOM, TILESET, prop } from "./source.mjs";
+import { COMPUTER, STUDY_ROOM, TILESET, prop } from "./source.mjs";
 
 const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/room");
@@ -55,15 +55,11 @@ for (const { name, gids } of layers) {
 mkdirSync(OUT, { recursive: true });
 writePng(join(OUT, "room.png"), bordered(room));
 
-for (const name of ["gazettetable", "trashcan", "couch2", "rave-lights"]) {
+for (const name of ["table", "trashcan", "couch2", "rave-lights"]) {
   writePng(join(OUT, `${name}.png`), bordered(readPng(prop(name))));
 }
 
-// a tiny laptop prop for working characters' seats (drawn at runtime, 12×8 px)
-const laptop = blank(12, 8);
-for (let x = 1; x < 11; x++) { laptop.rgba.set([40, 42, 50, 255], (5 * 12 + x) * 4); laptop.rgba.set([120, 128, 145, 255], (4 * 12 + x) * 4); }
-for (let y = 6; y < 8; y++) for (let x = 2; x < 10; x++) laptop.rgba.set([70, 74, 86, 255], (y * 12 + x) * 4);
-laptop.rgba.set([160, 200, 255, 255], (1 * 12 + 3) * 4);
-writePng(join(OUT, "laptop.png"), bordered(laptop));
+// the terminal in the middle of the first frame of the game's scanning animation
+writePng(join(OUT, "computer.png"), bordered(crop(readPng(COMPUTER), 26, 1, 19, 18)));
 
 console.log(`baked room.png ${room.width}×${room.height} (${layers.length} layers: ${layers.map((l) => l.name).join(", ")})`);

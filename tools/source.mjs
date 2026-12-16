@@ -15,4 +15,5 @@ export const TILESET = join(GAME, "images/tilesets/greendale-interior.png");
 export const ANIMATIONS = join(GAME, "character_map.json");
 export const sheet = (name) => join(GAME, `images/characters/${name}/base.png`);
 export const character = (name) => join(GAME, `characters/${name}.json`);
+export const COMPUTER = join(GAME, "images/scanning/computer.png");
 export const prop = (name) => join(GAME, `images/sprites/greendale/${name}.png`);

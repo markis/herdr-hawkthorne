@@ -3,35 +3,43 @@
 // leg is { from, to, t0, t1, hop } and the feet point transitions natively to
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
-import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS } from "./room.js";
+import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS, FURNITURE, CORNERS } from "./room.js";
 import { script } from "./phrases.js";
 
 const SPEED = 62; // px per second
 const DANCE = 4600; // ms of celebration once a finished character is in place
 const TURN = 2600; // ms a spoken line stays up
 
-// The couches' footprint on the floor: no walking straight across it. Going
-// behind the couch means going around its left end (the right side is wall).
-const COUCH_BOX = { x1: 494, y1: 262, x2: 646, y2: 306 };
-const inBox = (p) => p[0] > COUCH_BOX.x1 && p[0] < COUCH_BOX.x2 && p[1] > COUCH_BOX.y1 && p[1] < COUCH_BOX.y2;
+const inside = (p, f) => p[0] > f.x1 && p[0] < f.x2 && p[1] > f.y1 && p[1] < f.y2;
+const onFurniture = (p) => FURNITURE.some((f) => inside(p, f));
 
-/** Does a straight walk cross the couch footprint? */
-function crossesCouch(a, b) {
-  if (inBox(a) || inBox(b)) return false; // starting on the couch (or hopping onto it) is fine
-  for (let k = 1; k <= 16; k++) {
-    const t = k / 16;
-    if (inBox([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return true;
+/** Does a straight walk go through a piece of furniture? Getting on or off it doesn't count. */
+function crosses(a, b, f) {
+  if (inside(a, f) || inside(b, f)) return false;
+  let t0 = 0, t1 = 1;
+  for (const [from, to, min, max] of [[a[0], b[0], f.x1, f.x2], [a[1], b[1], f.y1, f.y2]]) {
+    if (from === to) { if (from <= min || from >= max) return false; continue; }
+    const [near, far] = [(min - from) / (to - from), (max - from) / (to - from)].sort((x, y) => x - y);
+    t0 = Math.max(t0, near);
+    t1 = Math.min(t1, far);
   }
-  return false;
+  return t0 < t1;
 }
 
-/** Waypoints from a to b, routing around the couches' left end when the
- *  straight line would walk over them. */
-function waypoints(a, b) {
-  if (!crossesCouch(a, b)) return [b];
-  // an end level with the couch is already left of it and needs no corner
-  const corners = [a, b].filter(([, y]) => y <= 262 || y >= 306).map(([, y]) => [476, y <= 262 ? 262 : 306]);
-  return [...corners, b];
+/** The stops of the shortest walk from a to b around the furniture. */
+function route(a, b) {
+  const open = (p, q) => !FURNITURE.some((f) => crosses(p, q, f));
+  const best = [{ at: a, length: 0, stops: [] }], done = new Set();
+  while (best.length) {
+    const { at, length, stops } = best.sort((p, q) => p.length - q.length).shift();
+    if (at === b) return stops;
+    if (done.has(at)) continue;
+    done.add(at);
+    for (const next of [b, ...CORNERS]) {
+      if (!done.has(next) && open(at, next)) best.push({ at: next, length: length + dist(at, next), stops: [...stops, next] });
+    }
+  }
+  return [b];
 }
 
 export function hash(s) {
@@ -68,9 +76,9 @@ function halt(c, now) {
 
 export function startLeg(c, to, after, now, hop = false) {
   halt(c, now);
-  // keep every walk inside the padded floor, and route around the couches
+  // keep every walk inside the padded floor, and route around the furniture
   const target = [Math.max(70, Math.min(615, to[0])), to[1]];
-  const stops = hop ? [target] : waypoints(c.at, target);
+  const stops = hop ? [target] : route(c.at, target);
   c.path = stops.slice(1);
   const first = stops[0];
   c.leg = { from: [...c.at], to: [...first], t0: now, t1: now + Math.max(280, (dist(c.at, first) / SPEED) * 1000), hop };
@@ -108,7 +116,8 @@ function transition(chars, c, status, now) {
     startLeg(c, [s.x, s.y], "stand", now);
   } else if (status === "blocked") {
     c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
-    const spot = clear(chars, c, c.at) && !inBox(c.at) ? null : nearestSpot(chars, c);
+    const atTable = c.slot && dist(c.at, [SEATS[c.slot.i].x, SEATS[c.slot.i].y]) < 1; // closer together than elsewhere
+    const spot = atTable || (clear(chars, c, c.at) && !onFurniture(c.at)) ? null : nearestSpot(chars, c);
     if (spot) startLeg(c, spot, "blocked", now);
   } else if (status === "done") {
     // step away from a table first, then celebrate — the freed spot can be
@@ -148,7 +157,7 @@ function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
 
 /** Can a character stay where it is: room around it, and not in the doorway or on the couch? */
 const settled = (chars, c, doing) =>
-  clear(chars, c, c.at, doing) && !inBox(c.at) && !inDoorway(c.at);
+  clear(chars, c, c.at, doing) && !onFurniture(c.at) && !inDoorway(c.at);
 
 /** Where a new character appears: the door, or if someone is in it, a spot of their own. */
 function entrance(chars, c, now) {
@@ -266,7 +275,7 @@ function idleDecision(chars, c, now) {
         const sides = p ? [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0])) : [];
         for (const side of sides) {
           const spot = [p.at[0] + side, p.at[1]];
-          if (spot[0] < 70 || spot[0] > 615 || inBox(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
+          if (spot[0] < 70 || spot[0] > 615 || onFurniture(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
           c.partner = p.addr;
           startLeg(c, spot, what, now);
           return;
@@ -332,14 +341,13 @@ export function plan(chars, list, now) {
     if (c.leg && now >= c.leg.t1) {
       c.at = [...c.leg.to];
       c.leg = null;
-      if (c.path?.length) { // continuing a routed walk (around the couches)
+      if (c.path?.length) { // continuing a routed walk
         const next = c.path.shift();
         c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + Math.max(280, (dist(c.at, next) / SPEED) * 1000), hop: false };
         c.dir = next[0] >= c.at[0] ? "right" : "left";
       } else {
       c.phase = c.after;
-      // table workers alternate their facing along the tables, for a busy look
-      if (c.slot?.type === "seat") c.dir = c.slot.i % 2 === 0 ? "left" : "right";
+      if (c.slot?.type === "seat") c.dir = SEATS[c.slot.i].dir;
       switch (c.phase) {
         case "chat":
         case "spar":
@@ -410,7 +418,7 @@ export function plan(chars, list, now) {
 export function poseFor(c, now) {
   if (c.leg) return "walk";
   if (c.phase === "dance") return "dance";
-  if (c.status === "working" && c.phase === "stand" && c.slot) return "climb";
+  if (c.status === "working" && c.phase === "stand" && c.slot) return SEATS[c.slot.i].pose;
   switch (c.phase) {
     case "chat": return "idle";
     case "spar": return (Math.floor(now / 650) + (hash(c.addr) % 2)) % 2 ? "kick" : "punch";

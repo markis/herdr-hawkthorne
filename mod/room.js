@@ -10,24 +10,37 @@ export const ROOM = { w: 696, h: 336 };
 // New agents appear at the room's door (drawn at x 456-480 in the map art).
 export const DOOR = { x: 468, y: 306 };
 
-// The study zone: gazette tables along the back wall, slightly
-// overlapping so their surfaces read as one continuous counter (the art has a
-// few transparent edge pixels). TABLE_TOP 221 keeps their back edge just above
-// the wall-floor line (y 240). Working characters claim a table, stand
-// centered in front of it, and play the climb pose — facing the wall, arms
-// over the surface.
-const TABLES = [{ x: 64 }, { x: 152 }, { x: 240 }, { x: 328 }];
-const TABLE_W = 96, TABLE_H = 48;
-export const TABLE_TOP = 221;
+// The study table, at the far left, and the computer on it.
+const TABLE = { x: 112, y: 248, w: 74, h: 54 };
+const COMPUTER = { x: 140, y: 246, w: 19, h: 18 };
+/** The depth of the table: people behind it have their feet above this line. */
+export const TABLE_DEPTH = 280;
 
-// Where the workers stand (feet anchor): centered on each table, on the floor
-// in front of it, between the viewer and the table, facing the wall.
-export const SEATS = TABLES.map((tb) => ({ x: tb.x + TABLE_W / 2, y: TABLE_TOP + 47 }));
+// Where the workers stand around the table, in the order the places fill up:
+// feet, the way they face, how they work, and where their nameplate goes (its
+// middle and top), so that six plates fit without covering anybody. The table's
+// sides slant, so those at the front and the right stand closer in.
+export const SEATS = [
+  { x: 130, y: 266, dir: "right", pose: "interact", plate: [78, 194] },
+  { x: 174, y: 285, dir: "left", pose: "interact", plate: [212, 291] },
+  { x: 126, y: 316, dir: "right", pose: "climb", plate: [110, 317] },
+  { x: 100, y: 290, dir: "right", pose: "interact", plate: [71, 291] },
+  { x: 166, y: 266, dir: "left", pose: "interact", plate: [226, 194] },
+  { x: 152, y: 316, dir: "left", pose: "climb", plate: [198, 317] },
+];
+
+// What nobody walks through, and the corners to walk around it by. The couches
+// stand against the wall on their right.
+export const FURNITURE = [
+  { x1: 114, y1: 268, x2: 164, y2: 302 },
+  { x1: 494, y1: 262, x2: 646, y2: 306 },
+];
+export const CORNERS = [[108, 264], [192, 264], [108, 304], [172, 304], [476, 262], [476, 306]];
 
 // How far the blocked "!" reaches above the feet at the top of its bob.
 export const BANG_TOP = 78;
-// Design height from the floor edge up to a table worker's "!", plus 2px for rounding.
-const BANG_CLEARANCE = ROOM.h - SEATS[0].y + BANG_TOP + 2;
+// Design height from the floor edge up to the highest table worker's "!", plus 2px for rounding.
+const BANG_CLEARANCE = ROOM.h - Math.min(...SEATS.map((s) => s.y)) + BANG_TOP + 2;
 
 // Wanderer activity spots. Idlers stay clear of the side walls (x padding) and
 // never stand ON the couch: they can stand behind it (y 262, between the wall
@@ -35,15 +48,16 @@ const BANG_CLEARANCE = ROOM.h - SEATS[0].y + BANG_TOP + 2;
 // nap on it (claimed cushions).
 export const TRASHCAN = { x: 455, y: 289 };            // 13×17, by the door
 export const BALL_SPOT = { x: 565, y: 320 };
-export const BOARD_SPOTS = [[70, 302], [160, 320], [295, 320], [485, 258]];
+export const BOARD_SPOTS = [[290, 262], [380, 262], [485, 258], [335, 320]];
 export const COUCH = { x: 500, y: 271, w: 70, h: 35 }; // two couch2s side by side
 export const CUSHIONS = [{ x: 535, y: 290 }, { x: 605, y: 290 }];
 
-// Where characters stand: [x, y], a dancer's width apart. The front row runs the
-// length of the room below the tables, with a gap that keeps the door clear.
+// Where characters stand: [x, y], a dancer's width apart, to the right of the
+// study table and with a gap that keeps the door clear.
 export const WANDER = [
-  ...[70, 115, 160, 205, 250, 295, 340, 385, 430, 520, 565, 610].map((x) => [x, 320]),
-  [440, 258], [485, 258], // beside the last table, behind anyone at the door
+  ...[290, 335, 380, 425, 520, 565, 610].map((x) => [x, 320]),
+  ...[290, 335, 380, 425].map((x) => [x, 262]),
+  [485, 258], // behind anyone at the door
   [535, 262], [605, 262], // behind the couch
 ];
 
@@ -57,10 +71,11 @@ export function roomBack(s) {
   ];
 }
 
-/** The tables. */
-export function roomTables(s) {
-  return TABLES.map((tb) => picture(`${ART}/gazettetable.png`, tb.x, TABLE_TOP, TABLE_W, TABLE_H, s));
-}
+/** The study table with its computer. */
+export const studyTable = (s) => [
+  picture(`${ART}/table.png`, TABLE.x, TABLE.y, TABLE.w, TABLE.h, s),
+  picture(`${ART}/computer.png`, COMPUTER.x, COMPUTER.y, COMPUTER.w, COMPUTER.h, s),
+];
 
 /** The scale that fills the pane's width with the room, capped so a table
  *  worker's "!" fits the height (snapped to a whole multiple when close and

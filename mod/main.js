@@ -1,7 +1,7 @@
 // hawkthorne — Greendale's Study Room F as a live view of your Herdr
 // agents. Each agent becomes a Community character in the pixel-art style of
-// Journey to the Center of Hawkthorne: working = busy at a table along the
-// wall, blocked = standing hop with a pulsing "!", done = a brief celebratory
+// Journey to the Center of Hawkthorne: working = busy around the study
+// table, blocked = standing hop with a pulsing "!", done = a brief celebratory
 // dance, idle = couches, wandering and hanging out. Click a
 // character to focus their agent's pane; hover for details. With no live
 // agents (or demo mode on), six demo agents keep the room alive.
@@ -12,13 +12,13 @@
 
 import { View, div } from "gpui-kit";
 import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
-import { ROOM, TABLE_TOP, SEATS, BANG_TOP, roomBack, roomTables, fitScale } from "./room.js";
+import { ROOM, TABLE_DEPTH, SEATS, BANG_TOP, roomBack, studyTable, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
 import { everyone } from "./people.js";
-import { PLATE, named, plateTop } from "./plates.js";
+import { PLATE, named, plateAt } from "./plates.js";
 import { plan, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
@@ -144,7 +144,7 @@ export default class Hawkthorne extends View {
     }
     if (plate) {
       const label = (a.title || a.program?.name || a.address).slice(0, 14);
-      el = el.child(div().absolute().left(P(-PLATE.w / 2)).top(P(plateTop(a.status, pos[1]))).w(P(PLATE.w)).flex().justify_center()
+      el = el.child(div().absolute().left(P(plate[0] - PLATE.w / 2 - pos[0])).top(P(plate[1] - pos[1])).w(P(PLATE.w)).flex().justify_center()
         .child(div().h(Math.max(14, P(PLATE.h))).px(Math.max(3, P(4))).flex().items_center().gap(3).rounded(2).bg(t.popover).border_1().border_color(t.border)
           .child(div().size(Math.max(4, P(5))).rounded_full().bg(t[a.status] ?? t.idle))
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
@@ -176,33 +176,31 @@ export default class Hawkthorne extends View {
     const s = fitScale(w, h); // fills the pane's width unless that would crop a blocked "!"
     const offX = Math.round((w - ROOM.w * s) / 2);
     const offY = Math.round(h - ROOM.h * s); // bottom-anchored: a short pane crops the wall, never the floor
-    const plates = h < 200 ? new Set() : named(people.map((a) => {
+    const wanted = people.map((a) => {
       const c = this.chars.get(a.address);
       const [x, y] = c.leg ? c.leg.to : c.at;
-      return { id: a.address, status: a.status, x, y };
-    }));
+      const seat = !c.leg && c.slot?.type === "seat" ? SEATS[c.slot.i] : null;
+      return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, seat) };
+    });
+    const shown = h < 200 ? new Set() : named(wanted);
+    const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
-    const front = [], laptops = [];
+    const front = [{ el: div().absolute().left(0).top(0).children(studyTable(s)), rank: 0, yy: TABLE_DEPTH }];
     for (const a of people) {
       const c = this.chars.get(a.address);
-      const worker = c.slot?.type === "seat" && a.status === "working";
       // depth: where they are on screen right now (mid-leg interpolates)
       let yy = c.at[1];
       if (c.leg) {
         const p = Math.min(1, (now - c.leg.t0) / Math.max(1, c.leg.t1 - c.leg.t0));
         yy = c.leg.from[1] + (c.leg.to[1] - c.leg.from[1]) * p;
       }
-      front.push({ el: this.character(a, c, now, t, plates.has(a.address), s), worker, rank: a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
-      // a laptop on the table surface for each claimed spot
-      if (c.slot?.type === "seat" && (a.status === "working" || a.status === "blocked")) {
-        const seat = SEATS[c.slot.i];
-        laptops.push(picture(`${ART}/room/laptop.png`, seat.x - 6, TABLE_TOP + 16, 12, 8, s));
-      }
+      front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && c.slot?.type === "seat" ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
     }
     // depth sort: characters further up the room draw first, so anyone closer
-    // to the viewer (lower on screen) passes in front; workers win ties, and
-    // speakers, then blocked agents, go on top so nothing hides what they show
-    front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy) || ((x.worker ? 0 : 1) - (y.worker ? 0 : 1)));
+    // to the viewer (lower on screen) passes in front. Speakers, then blocked
+    // agents, go on top so nothing hides what they show, unless they are behind
+    // the table
+    front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
     // thrown things: paper balls at the trash can
     const thrown = [];
@@ -226,8 +224,6 @@ export default class Hawkthorne extends View {
 
     const room = div().id("room").absolute().left(offX).top(offY).w(Math.round(ROOM.w * s)).h(Math.round(ROOM.h * s))
       .children(roomBack(s))
-      .children(roomTables(s))
-      .children(laptops)
       .children(front.map((f) => f.el))
       .children(thrown)
       .children(rave);
