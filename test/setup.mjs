@@ -7,7 +7,8 @@ const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
 const side = (n, fps) => ({ frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps });
 const pose = (n, fps) => ({ left: side(n, fps), right: side(n, fps) });
 const POSES = { idle: pose(1, 0), walk: pose(4, 6.25), climb: pose(2, 6.25), dance: pose(5, 5), acquire: pose(1, 0), throw: pose(1, 0), depressed: pose(1, 0),
-  dead: pose(1, 0), gazeidle: pose(1, 0), punch: pose(1, 0), kick: pose(1, 0), interact: pose(2, 0) };
+  dead: pose(1, 0), gazeidle: pose(1, 0), punch: pose(1, 0), kick: pose(1, 0), interact: pose(2, 0),
+  crawl: pose(4, 6.25), crouch: pose(1, 0), jump: pose(1, 0) };
 
 // Elements record their builder calls as [name, ...args] in `.calls`, and refuse
 // the animation timings that Herdr refuses.

@@ -15,12 +15,14 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - **idle** — wanders, chats (now and then with a line from the show), spars,
   studies the wall, mopes, throws paper at the trash can, or naps, on a couch if
   one is free
-- A couple of times an hour, someone idle straightens the crooked painting. That
-  opens a secret passage; they go in, come back in a puff of smoke and tilt it
-  again to shut it. They come straight out if their agent stops being idle
-- About as often, the monkey comes out of the vent, steals a spoon off the table
-  and runs, with someone idle after it. In demo mode both come every half minute
-  or so
+- Every four to nine minutes, the idle put on an act: the secret passage behind
+  the crooked painting, the monkey that steals a spoon off the table, the floor
+  is lava, a crawl through the vent, hide and seek, Troy and Abed's handshake,
+  the Dean's entrance, telling Leonard to shut up, or Chang lurking behind the
+  couch. Only one is on at a time, and it needs enough idle agents, or the right
+  character. In demo mode they come every few seconds
+- Anyone whose agent stops being idle drops out of the act at once, and is never
+  left out of sight
 - New agents enter through the door one at a time (if someone is in the doorway,
   they start at a free spot); agents that close leave and free their place
 - Everyone keeps their own spot: nobody stops where there is no room, though
@@ -68,7 +70,9 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
   around the furniture (native left/top transitions, the world-of-codecraft
   pattern), keeping clear of each other, and picking something to do when idle
 - `phrases.js` — what they say in chats; add lines here
-- `scene.js` — what happens now and then: the secret passage and the monkey
+- `acts.js` — the acts, each a short script per player, and the director who
+  puts them on one at a time; add acts here
+- `scene.js` — the state of the show, and the monkey's route
 - `demo.js` — the demo cast
 - `assets/` — character frames and faces, the baked room and props. Built by the
   project's tools from the game's own art, so CC BY-NC: see ATTRIBUTION.md

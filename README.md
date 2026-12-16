@@ -20,10 +20,17 @@ contributors, CC BY-NC.*
   the wall fixtures, mopes, plays trashketball at the trash can, or naps on
   the couch
 
-In the game, the crooked painting hides a secret passage. Here too: every so often
-someone idle straightens it, and slips away for a while. And a couple of times an
-hour a monkey comes out of the vent, steals a spoon off the
-table and runs, with someone idle after it.
+Every few minutes the idle ones put on a little scene, one at a time:
+
+- someone straightens the crooked painting, which opens a secret passage, as in
+  the game, and slips away for a while
+- a monkey comes out of the vent, steals a spoon off the table and runs, with
+  someone after it
+- the floor is lava, and the last one to a couch loses
+- someone crawls into the vent and comes back through the door
+- hide and seek, behind the couches and the trash can
+- Troy and Abed do their handshake, the Dean makes an entrance, Leonard is told
+  to shut up, or Chang lurks behind the couch
 
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do
