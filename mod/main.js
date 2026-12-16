@@ -108,7 +108,7 @@ export default class StudyRoom extends View {
     if (this.live && c.phase === "blocked") b = b.loop("top", { from: P(-48), to: P(-53), period: 420 });
     el = el.child(b);
 
-    if (c.phase === "blocked") {
+    if (a.status === "blocked") {
       el = el.child(div().absolute().left(P(-8)).top(P(-72)).w(P(16)).h(P(20)).rounded(Math.max(3, P(4))).bg(t.blocked)
         .flex().items_center().justify_center().text_size(Math.max(11, P(13))).text_color(t.background).child("!")
         .when(this.live, (e) => e.loop("top", { from: P(-72), to: P(-BANG_TOP), period: 480 }))
@@ -132,7 +132,7 @@ export default class StudyRoom extends View {
     }
     if (plate) {
       const label = (a.title || a.program?.name || a.address).slice(0, 14);
-      el = el.child(div().absolute().left(P(-PLATE.w / 2)).top(P(plateTop(a.status))).w(P(PLATE.w)).flex().justify_center()
+      el = el.child(div().absolute().left(P(-PLATE.w / 2)).top(P(plateTop(a.status, pos[1]))).w(P(PLATE.w)).flex().justify_center()
         .child(div().h(Math.max(14, P(PLATE.h))).px(Math.max(3, P(4))).flex().items_center().gap(3).rounded(2).bg(t.popover).border_1().border_color(t.border)
           .child(div().size(Math.max(4, P(5))).rounded_full().bg(t[a.status] ?? t.idle))
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
@@ -180,7 +180,7 @@ export default class StudyRoom extends View {
         const p = Math.min(1, (now - c.leg.t0) / Math.max(1, c.leg.t1 - c.leg.t0));
         yy = c.leg.from[1] + (c.leg.to[1] - c.leg.from[1]) * p;
       }
-      front.push({ el: this.character(a, c, now, t, plates.has(a.address), s), worker, yy });
+      front.push({ el: this.character(a, c, now, t, plates.has(a.address), s), worker, blocked: a.status === "blocked", yy });
       // a laptop on the table surface for each claimed spot
       if (c.slot?.type === "seat" && (a.status === "working" || a.status === "blocked")) {
         const seat = SEATS[c.slot.i];
@@ -188,8 +188,9 @@ export default class StudyRoom extends View {
       }
     }
     // depth sort: characters further up the room draw first, so anyone closer
-    // to the viewer (lower on screen) passes in front; workers win ties
-    front.sort((x, y) => (x.yy - y.yy) || ((x.worker ? 0 : 1) - (y.worker ? 0 : 1)));
+    // to the viewer (lower on screen) passes in front; workers win ties, and
+    // blocked agents go on top so nothing hides their "!" or name
+    front.sort((x, y) => (x.blocked - y.blocked) || (x.yy - y.yy) || ((x.worker ? 0 : 1) - (y.worker ? 0 : 1)));
 
     // thrown things: paper balls at the trash can
     const thrown = [];

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newChar, plan, poseFor, startLeg } from "../mod/fsm.js";
-import { COUCH, SEATS } from "../mod/room.js";
+import { COUCH, SEATS, WANDER } from "../mod/room.js";
 
 const TICK = 50;
 const MAX_STEP = (62 * TICK) / 1000 + 0.01; // walking speed × tick
@@ -188,9 +188,10 @@ test("the done dance runs about 4.6 s from arrival, then the character stands", 
 
 test("with no clear spot to walk to, the dance starts at once", () => {
   const chars = new Map();
-  // bystanders on every waypoint leave no room
+  // bystanders shoulder to shoulder along both rows leave no room
   const statuses = { d: "done" };
-  [[70, 306], [440, 306], [535, 262], [605, 262], [535, 320], [605, 320]].forEach((at, i) => {
+  const row = (y) => Array.from({ length: 60 }, (_, i) => [60 + i * 10, y]);
+  [...row(WANDER[0][1]), ...row(WANDER.at(-1)[1])].forEach((at, i) => {
     statuses[`b${i}`] = "blocked";
     chars.set(`b${i}`, { ...newChar(`b${i}`, 0), at, status: "blocked", phase: "blocked" });
   });

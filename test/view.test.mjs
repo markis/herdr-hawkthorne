@@ -116,3 +116,14 @@ test("working, blocked and done agents are named; idle ones are not", () => {
   const shown = labels(r.tree);
   assert.deepEqual(["w", "b", "d", "i"].map((id) => shown.includes(id)), [true, true, true, false]);
 });
+
+test("a blocked agent is drawn over the people in front of it", () => {
+  const r = room({ b: "blocked", i: "idle" });
+  r.run(15_000);
+  Object.assign(r.char("b"), { at: [112, 268], leg: null });
+  Object.assign(r.char("i"), { at: [115, 320], leg: null });
+  r.show({ b: "blocked", i: "idle" });
+  r.run(TICK);
+  const order = [...elements(r.tree)].map((el) => prop(el, "id")).filter((id) => id?.startsWith("u-"));
+  assert.deepEqual(order, ["u-i", "u-b"]);
+});

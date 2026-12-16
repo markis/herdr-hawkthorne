@@ -1,5 +1,5 @@
-// Character choreography: slot claims, walking
-// legs and idle decisions. All state lives in the chars Map the View owns; a
+// Character choreography: slot claims, walking legs, elbow room and idle
+// decisions. All state lives in the chars Map the View owns; a
 // leg is { from, to, t0, t1, hop } and the feet point transitions natively to
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
@@ -48,12 +48,19 @@ export function newChar(addr, now) {
 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/** Stop a walk in progress where the character is on screen at `now`. */
-function halt(c, now) {
-  if (!c.leg) return;
+/** Where a character is on screen at `now`. */
+function onScreen(c, now) {
+  if (!c.leg) return c.at;
   const { from, to, t0, t1 } = c.leg;
   const p = Math.min(1, (now - t0) / (t1 - t0));
-  c.at = [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p];
+  return [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p];
+}
+
+const inDoorway = (p, within = 15) => dist(p, [DOOR.x, DOOR.y]) <= within;
+
+/** Stop a walk in progress where the character is. */
+function halt(c, now) {
+  c.at = [...onScreen(c, now)];
   c.leg = null;
 }
 
@@ -81,14 +88,9 @@ export function claimSeat(chars, c) {
     c.slot = { type: "seat", i };
     return SEATS[i];
   }
-  c.slot = null; // overflow: stand at a clear spot on the floor, away from everyone
-  const spots = [[70, 306], [440, 306], [545, 320], [615, 320]];
-  const start = hash(c.addr) % spots.length;
-  for (let k = 0; k < spots.length; k++) {
-    const [x, y] = spots[(start + k) % spots.length];
-    if (!crowded(chars, c, x, y)) return { x, y, stand: true };
-  }
-  return { x: 655, y: 306, stand: true };
+  c.slot = null; // overflow: wait on the floor, away from everyone
+  const [x, y] = settled(chars, c) ? c.at : freeSpot(chars, c) ?? c.at;
+  return { x, y, stand: true };
 }
 
 /** Status transition for one character. */
@@ -104,47 +106,83 @@ export function transition(chars, c, status, now) {
     startLeg(c, [s.x, s.y], "stand", now); // no furniture yet: working characters stand at their spots
   } else if (status === "blocked") {
     c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
+    const spot = clear(chars, c, c.at) && !inBox(c.at) ? null : nearestSpot(chars, c);
+    if (spot) startLeg(c, spot, "blocked", now);
   } else if (status === "done") {
-    c.slot = null;
-    // step away to a clear spot first, then celebrate — the freed spot can be
+    // step away from a table first, then celebrate — the freed spot can be
     // re-claimed at once, and nobody should dance on top of its new owner
-    for (let k = 0; k < 6; k++) {
-      const wp = WANDER[hash(c.addr + "#d" + k) % WANDER.length];
-      const x = wp[0] + (hash(c.addr + "d" + k) % 21) - 10;
-      if (!crowded(chars, c, x, wp[1])) {
-        startLeg(c, [x, wp[1]], "dance", now);
-        return;
-      }
-    }
+    const spot = c.slot?.type !== "seat" && settled(chars, c, "dance") ? null : freeSpot(chars, c, "dance");
+    c.slot = null;
+    if (spot) { startLeg(c, spot, "dance", now); return; }
     c.phase = "dance";
     c.doneAt = now + DANCE;
-  } else { // idle: leave the study zone, decide soon
-    c.slot = c.slot?.type === "seat" ? null : c.slot;
+  } else { // idle: leave the table, the doorway or a pile for a spot of their own
+    const leaving = c.slot?.type === "seat" || !settled(chars, c);
+    c.slot = null;
     c.phase = "stand";
     c.next = now + 900;
+    const spot = leaving ? freeSpot(chars, c) : null;
+    if (spot) { startLeg(c, spot, "stand", now); c.next = c.leg.t1 + 900; }
   }
 }
 
-/** Is a spot too close to where any other character stands or is walking to?
- *  Working agents at their tables and nappers (wide, lying bodies) get a wide
- *  berth; everyone else stands at least `minDist` away. */
-export function crowded(chars, c, x, y, minDist = 60) {
+/** How far a character reaches from its feet: to each side, and up. */
+const reach = (doing) => (doing === "nap" ? [24, 26] : doing === "dance" ? [22, 46] : [15, 46]);
+
+/** Where a character is, or will be once its walk is over. */
+const goal = (c) => (c.path?.length ? c.path.at(-1) : c.leg ? c.leg.to : c.at);
+
+/** Is there room at a spot, given where everyone else is or is heading?
+ *  `slack` scales the room asked for; `where` says which place of theirs counts. */
+export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
+  const [w, h] = reach(doing);
   for (const o of chars.values()) {
     if (o === c) continue;
-    const ox = o.leg ? o.leg.to[0] : o.at[0];
-    const oy = o.leg ? o.leg.to[1] : o.at[1];
-    const need = (o.status === "working" && o.slot) || o.phase === "nap" ? 70 : minDist;
-    if (Math.hypot(ox - x, oy - y) < need) return true;
+    const [ox, oy] = where(o), [ow, oh] = reach(o.leg ? o.after : o.phase);
+    if (Math.abs(ox - x) < (w + ow) * slack && y - h * slack < oy && oy - oh * slack < y) return false;
   }
-  return false;
+  return true;
 }
+
+/** Can a character stay where it is: room around it, and not in the doorway or on the couch? */
+const settled = (chars, c, doing) =>
+  clear(chars, c, c.at, doing) && !inBox(c.at) && !inDoorway(c.at);
+
+/** Where a new character appears: the door, or if someone is in it, a spot of their own. */
+function entrance(chars, c, now) {
+  const start = hash(c.addr) % WANDER.length;
+  const spots = [[DOOR.x, DOOR.y], ...WANDER.slice(start), ...WANDER.slice(0, start)];
+  return spots.find((spot) => clear(chars, c, spot) && clear(chars, c, spot, "stand", 1, (o) => onScreen(o, now)))
+    ?? freeSpot(chars, c) ?? c.at;
+}
+
+// The gaps between neighbours in a row, for when every spot is taken.
+const GAPS = WANDER.slice(1).map(([x, y], i) => [(x + WANDER[i][0]) / 2, y, WANDER[i][1]])
+  .filter(([x, y, before]) => y === before && Math.abs(x - DOOR.x) > 30).map(([x, y]) => [x, y]);
+
+/** A spot with room for `doing`, different each time they choose; null in a full
+ *  room. One who has to move can also squeeze in between two others. */
+function freeSpot(chars, c, doing = "stand", squeeze = true) {
+  for (const [spots, slack] of squeeze ? [[WANDER, 1], [GAPS, 0.5]] : [[WANDER, 1]]) {
+    const start = hash(`${c.addr}#${c.mood++}`) % spots.length;
+    for (let k = 0; k < spots.length; k++) {
+      const spot = spots[(start + k) % spots.length];
+      if (clear(chars, c, spot, doing, slack)) return spot;
+    }
+  }
+  return null;
+}
+
+/** The closest spot with room, or null. */
+const nearestSpot = (chars, c) => WANDER.filter((spot) => clear(chars, c, spot))
+  .sort((a, b) => dist(c.at, a) - dist(c.at, b))[0] ?? null;
 
 // --- interactions -----------------------------------------------------------
 
 /** Face two characters toward each other and start a chat or a sparring match. */
 function beginDuet(chars, c, now, phase) {
   const p = chars.get(c.partner);
-  if (!p || p === c || p.status !== "idle" || p.partner || p.leg) { // partner walked off or got busy
+  if (!p || p === c || p.status !== "idle" || p.partner || p.leg || dist(c.at, p.at) > 50) { // partner walked off or got busy
     c.partner = null;
     c.phase = "stand";
     c.next = now + 2000;
@@ -191,43 +229,26 @@ const CHOICES = [
 
 export function idleDecision(chars, c, now) {
   // someone parked too close since the last decision? find a roomier spot first
-  if (crowded(chars, c, c.at[0], c.at[1])) {
-    for (let k = 0; k < 6; k++) {
-      const wp = WANDER[hash(c.addr + "#g" + c.mood + k) % WANDER.length];
-      const x = wp[0] + (hash(c.addr + "g" + k) % 21) - 10;
-      if (!crowded(chars, c, x, wp[1])) {
-        c.mood++;
-        startLeg(c, [x, wp[1]], "stand", now);
-        c.next = c.leg.t1 + 4500 + (hash(c.addr + "w") % 6000);
-        return;
-      }
-    }
+  if (!clear(chars, c, c.at) && WANDER.some((spot) => clear(chars, c, spot))) {
+    startLeg(c, freeSpot(chars, c), "stand", now);
+    c.next = c.leg.t1 + 4500 + (hash(c.addr + "w") % 6000);
+    return;
   }
   let roll = (hash(`${c.addr}#${c.mood++}`) % 1000) / 10;
   for (const [what, weight] of CHOICES) {
     if (roll >= weight) { roll -= weight; continue; }
     switch (what) {
-      case "chat": {
-        const p = findPartner(chars, c);
-        if (p) {
-          const side = c.at[0] <= p.at[0] ? -30 : 30;
-          if (!inBox([p.at[0] + side, p.at[1]])) { // don't chat from on top of the couch
-            c.partner = p.addr;
-            startLeg(c, [p.at[0] + side, p.at[1]], "chat", now);
-            return;
-          }
-        }
-        break;
-      }
+      case "chat":
       case "spar": {
         const p = findPartner(chars, c);
-        if (p) {
-          const side = c.at[0] <= p.at[0] ? -34 : 34;
-          if (!inBox([p.at[0] + side, p.at[1]])) {
-            c.partner = p.addr;
-            startLeg(c, [p.at[0] + side, p.at[1]], "spar", now);
-            return;
-          }
+        const gap = what === "chat" ? 30 : 34;
+        const sides = p ? [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0])) : [];
+        for (const side of sides) {
+          const spot = [p.at[0] + side, p.at[1]];
+          if (spot[0] < 70 || spot[0] > 615 || inBox(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
+          c.partner = p.addr;
+          startLeg(c, spot, what, now);
+          return;
         }
         break;
       }
@@ -235,23 +256,22 @@ export function idleDecision(chars, c, now) {
         // a couch cushion first (claimed so nobody piles on), the floor otherwise
         const used = taken(chars, c, "couch");
         for (let i = 0; i < CUSHIONS.length; i++) {
-          if (used.has(i)) continue;
+          if (used.has(i) || !clear(chars, c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap")) continue;
           c.slot = { type: "couch", i };
           startLeg(c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap", now, true); // hop up onto it
           return;
         }
-        const wp = WANDER[hash(c.addr + "#" + c.mood) % WANDER.length];
-        const x = wp[0] + (hash(c.addr + "j") % 21) - 10;
-        if (!crowded(chars, c, x, wp[1])) { startLeg(c, [x, wp[1]], "nap", now); return; }
+        const spot = freeSpot(chars, c, "nap", false);
+        if (spot) { startLeg(c, spot, "nap", now); return; }
         break;
       }
       case "board": {
         const spot = BOARD_SPOTS[hash(c.addr + "#" + c.mood) % BOARD_SPOTS.length];
-        if (!crowded(chars, c, spot[0], spot[1], 34)) { startLeg(c, spot, "board", now); return; }
+        if (clear(chars, c, spot)) { startLeg(c, spot, "board", now); return; }
         break;
       }
       case "ball": {
-        if (!crowded(chars, c, BALL_SPOT.x, BALL_SPOT.y, 34)) { startLeg(c, [BALL_SPOT.x, BALL_SPOT.y], "ball", now); return; }
+        if (clear(chars, c, [BALL_SPOT.x, BALL_SPOT.y])) { startLeg(c, [BALL_SPOT.x, BALL_SPOT.y], "ball", now); return; }
         break;
       }
       case "mope": {
@@ -260,16 +280,11 @@ export function idleDecision(chars, c, now) {
         return;
       }
       case "wander": {
-        for (let k = 0; k < 5; k++) {
-          const wp = WANDER[hash(c.addr + "#" + c.mood + k) % WANDER.length];
-          const x = wp[0] + (hash(c.addr + "j" + k) % 21) - 10;
-          if (!crowded(chars, c, x, wp[1])) {
-            startLeg(c, [x, wp[1]], "stand", now);
-            c.next = c.leg.t1 + 3500 + (hash(c.addr + "w") % 6000);
-            return;
-          }
-        }
-        break;
+        const spot = freeSpot(chars, c, "stand", false);
+        if (!spot) break;
+        startLeg(c, spot, "stand", now);
+        c.next = c.leg.t1 + 3500 + (hash(c.addr + "w") % 6000);
+        return;
       }
       default: { // stay put
         c.next = now + 4500 + (hash(c.addr + "y") % 5000);
@@ -287,7 +302,11 @@ export function plan(chars, list, now) {
   for (const addr of [...chars.keys()]) if (!alive.has(addr)) chars.delete(addr);
   for (const a of list) {
     let c = chars.get(a.address);
-    if (!c) { c = newChar(a.address, now); chars.set(a.address, c); }
+    if (!c) {
+      c = newChar(a.address, now);
+      c.at = [...entrance(chars, c, now)];
+      chars.set(a.address, c);
+    }
     if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
     if (c.leg && now >= c.leg.t1) {
       c.at = [...c.leg.to];
@@ -312,6 +331,7 @@ export function plan(chars, list, now) {
           c.next = now + 5000 + (hash(c.addr + "b") % 4000);
           break;
         case "ball":
+          c.dir = TRASHCAN.x < c.at[0] ? "left" : "right";
           c.stage = 0;
           c.stageAt = now;
           break;
@@ -347,13 +367,11 @@ export function plan(chars, list, now) {
     }
     if ((c.phase === "chat" || c.phase === "spar") && now >= c.next) endDuet(chars, c, now);
     if (["nap", "board", "mope"].includes(c.phase) && now >= c.next) {
-      if (c.phase === "nap" && c.slot?.type === "couch") c.slot = null; // wake up: free the cushion
+      const up = c.slot?.type === "couch" ? freeSpot(chars, c) : null;
+      c.slot = null;
       c.phase = "stand";
-      // a woken napper decides again quickly, so a cushion's new claimant
-      // doesn't lie down on someone still lingering there
-      c.next = c.phase === "stand" && c.slot === null && c.at[1] < 300
-        ? now + 700 + (hash(c.addr + "w") % 1200)
-        : now + 1500 + (hash(c.addr + "x") % 2500);
+      c.next = now + 1500 + (hash(c.addr + "x") % 2500);
+      if (up) { startLeg(c, up, "stand", now); c.next += c.leg.t1 - now; } // wake up: free the cushion
     }
     if (a.status === "idle" && !c.leg && c.phase !== "chat" && c.phase !== "spar" &&
         c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now);

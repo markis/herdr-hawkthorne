@@ -17,7 +17,7 @@ test("idle agents are never named", () => {
 test("when plates would overlap, the more urgent agent keeps its name", () => {
   const pair = [at("d", "done", 535, 320), at("w", "working", 545, 320)];
   assert.deepEqual([...named(pair)], ["w"]);
-  assert.deepEqual([...named([...pair, at("b", "blocked", 540, 256)])], ["b"]);
+  assert.deepEqual([...named([...pair, at("b", "blocked", 540, 318)])], ["b"]);
 });
 
 test("no two shown plates overlap in a crowd", () => {
@@ -26,12 +26,20 @@ test("no two shown plates overlap in a crowd", () => {
   assert.ok(shown.length > 1);
   for (const p of shown) for (const q of shown) {
     if (p === q) continue;
-    assert.ok(Math.abs(p.x - q.x) >= PLATE.w || Math.abs(p.y + plateTop(p.status) - q.y - plateTop(q.status)) >= PLATE.h);
+    assert.ok(Math.abs(p.x - q.x) >= PLATE.w || Math.abs(p.y + plateTop(p.status, p.y) - q.y - plateTop(q.status, q.y)) >= PLATE.h);
   }
 });
 
 test("a blocked agent's plate is clear of its ! and inside the room", () => {
-  const top = plateTop("blocked");
-  assert.ok(top >= -52 || top + PLATE.h <= -BANG_TOP);
-  assert.ok(Math.max(...WANDER.map(([, y]) => y)) + top + PLATE.h <= ROOM.h);
+  for (const [, y] of WANDER) {
+    const top = plateTop("blocked", y);
+    assert.ok(top >= -52 || top + PLATE.h <= -BANG_TOP);
+    assert.ok(y + top + PLATE.h <= ROOM.h);
+  }
+});
+
+test("no plate in the front row covers someone at a table", () => {
+  for (const status of ["working", "done", "blocked"]) for (const [, y] of WANDER.filter((spot) => spot[1] > 300)) {
+    assert.ok(y + plateTop(status, y) >= SEATS[0].y, `${status} at ${y}`);
+  }
 });

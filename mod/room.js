@@ -35,17 +35,17 @@ const BANG_CLEARANCE = ROOM.h - SEATS[0].y + BANG_TOP + 2;
 // line and the couch back), in front of it (y 320, on the deeper carpet), or
 // nap on it (claimed cushions).
 export const TRASHCAN = { x: 455, y: 289 };            // 13×17, by the door
-export const BALL_SPOT = { x: 575, y: 320 };
-export const BOARD_SPOTS = [[70, 302], [545, 320]];
+export const BALL_SPOT = { x: 565, y: 320 };
+export const BOARD_SPOTS = [[70, 302], [160, 320], [295, 320], [485, 258]];
 export const COUCH = { x: 500, y: 271, w: 70, h: 35 }; // two couch2s side by side
 export const CUSHIONS = [{ x: 535, y: 290 }, { x: 605, y: 290 }];
 
-// Floor waypoints for wanderers: [x, y]. Padded from the side walls, out of
-// the study zone (the tables and their workers, x 64-424), and off the couch.
+// Where characters stand: [x, y], a dancer's width apart. The front row runs the
+// length of the room below the tables, with a gap that keeps the door clear.
 export const WANDER = [
-  [70, 306], [440, 306],
+  ...[70, 115, 160, 205, 250, 295, 340, 385, 430, 520, 565, 610].map((x) => [x, 320]),
+  [440, 258], [485, 258], // beside the last table, behind anyone at the door
   [535, 262], [605, 262], // behind the couch
-  [535, 320], [605, 320], // in front of the couch
 ];
 
 /** Background props: the tile room, the trash can, and the couches. */

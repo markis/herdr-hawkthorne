@@ -12,8 +12,10 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - **done** — a brief celebratory dance, then relaxes
 - **idle** — wanders the room, hops up onto a couch cushion to lounge, or
   just hangs out
-- New agents enter through the door; agents that close leave and free their
-  seat or cushion
+- New agents enter through the door one at a time (if someone is in the doorway,
+  they start at a free spot); agents that close leave and free their place
+- Everyone keeps their own spot: nobody stops where there is no room, though
+  they do walk past each other
 
 Each agent keeps one character for as long as it is present, picked from the
 13-strong cast by its address (the next unused one if that is taken; repeats
