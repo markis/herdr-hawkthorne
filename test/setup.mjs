@@ -22,12 +22,13 @@ const GPUI = `
 // The live data comes from globalThis.herdr, which a test sets.
 const HERDR = `
   export const agents = () => globalThis.herdr.agents;
+  export const terminals = () => globalThis.herdr.terminals ?? [];
   export const theme = () => ({});
   export const window = () => ({ visible: true });
   export const checking = () => false;
   export const shared = () => undefined;
   export const setShared = () => {};
-  export const run = () => {};
+  export const run = (...args) => { (globalThis.herdr.ran ??= []).push(args); };
   export const nextCommand = () => new Promise(() => {});`;
 
 const STUBS = {

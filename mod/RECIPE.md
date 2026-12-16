@@ -31,7 +31,8 @@ The dedicated layout is a copy of the default Herdr window — sidebar
 Open it via Settings → Layouts → **Study Room F**, or
 `herdr-app do layout.switch '{"name":"hawkthorne-study-room"}'`.
 
-- **Click a character** to focus that agent's pane
+- **Click a character** to focus that agent's pane, or to peek at a helper that
+  has none
 - **Hover** for the agent's title, character and status
 - **D** (with the strip focused) or the command palette's
   *Study Room: toggle demo mode* — six demo agents cycle through all four
@@ -48,6 +49,8 @@ Open it via Settings → Layouts → **Study Room F**, or
   2 fps; walks and dances keep the game's speed
 - `plates.js` — nameplates for blocked, working and done agents (idle ones are
   named in their tooltip); where two would overlap, the more urgent one shows
+- `people.js` — who is in the room: every live agent, including helpers of
+  helpers that have no pane
 - `cast.js` — who plays whom: one character per agent while it is present
 - `picture.js` — draws every image, clipping off the 1px border the tools add
 - `fsm.js` — slot claims, walking legs

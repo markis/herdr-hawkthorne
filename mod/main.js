@@ -11,12 +11,13 @@
 // advanced by one shared 100 ms timer that redraws only when something changes.
 
 import { View, div } from "gpui-kit";
-import { agents, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
+import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
 import { ROOM, TABLE_TOP, SEATS, BANG_TOP, roomBack, roomTables, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
+import { everyone } from "./people.js";
 import { PLATE, named, plateTop } from "./plates.js";
 import { plan, poseFor, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
@@ -141,7 +142,7 @@ export default class StudyRoom extends View {
     el = el.child(div().id(`hit-${a.address}`).absolute().left(P(-24)).top(P(-48)).w(Math.max(24, P(48))).h(Math.max(24, P(48))).cursor_pointer()
       .on_mouse_down("left", stop)
       .tooltip(`${a.title ?? a.address} · ${who} · ${a.status}${a.program?.name ? ` · ${a.program.name}` : ""}`)
-      .on_click(() => { if (!a.demo) run("agent.focus", { terminal: a.address }); }));
+      .on_click(() => { if (!a.demo) run(a.helper ? "terminal.peek" : "agent.focus", { terminal: a.address }); }));
     return el;
   }
 
@@ -150,7 +151,7 @@ export default class StudyRoom extends View {
     const t = theme();
     this.live = Boolean(window()?.visible);
 
-    const live = agents();
+    const live = everyone(agents(), terminals());
     const demo = live.length === 0 || shared("hsr.demo") === true;
     const people = demo ? demoAgents(now) : live;
 

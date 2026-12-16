@@ -45,6 +45,7 @@ function room(statuses) {
       each?.(now);
     }
   };
+  r.redraw = () => { dirty = true; draw(); };
   view.init({}, cx);
   view.pw = 1392; view.ph = 300;
   show(statuses);
@@ -143,4 +144,18 @@ test("a chat bubble sits centred just above the character's own head", () => {
     assert.ok(gap >= 1 && gap <= 5, `${gap} design px above the head`);
     assert.equal(prop(row, "left") + prop(row, "w") / 2, 0);
   }
+});
+
+test("a grandchild without a pane gets a character, and clicking it peeks", () => {
+  const r = room({ a: "working" });
+  globalThis.herdr.terminals = [
+    { address: "a", state: "live", status: "working", parent: null },
+    { address: "b", state: "live", status: "working", parent: "a", name: "child" },
+    { address: "c", state: "live", status: "working", parent: "b", name: "grandchild" },
+  ];
+  r.redraw();
+  assert.ok(r.char("c"));
+  prop(byId(r.tree, "hit-c"), "on_click")();
+  prop(byId(r.tree, "hit-a"), "on_click")();
+  assert.deepEqual(globalThis.herdr.ran, [["terminal.peek", { terminal: "c" }], ["agent.focus", { terminal: "a" }]]);
 });
