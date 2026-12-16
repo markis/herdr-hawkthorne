@@ -48,7 +48,6 @@ whenever no live agents exist.
   - `make-sidebar.mjs` — builds the mod `hawkthorne-agents` by patching the
     installed Herdr's own `sheet-side`; run it again after a Herdr update. It
     stops with an error if Herdr's code no longer matches
-- `PROMPT.md` — the original build brief
 
 ## Install / iterate
 
