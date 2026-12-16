@@ -105,7 +105,9 @@ export default class Hawkthorne extends View {
   /** Tells the sidebar who plays whom. After the render, since it redraws every mod.
    *  @type {(cx: Context) => void} */
   publish(cx) {
-    const cast = Object.fromEntries([...this.chars].map(([addr, c]) => [addr, c.char]));
+    /** @type {Record<string, string>} */
+    const cast = {};
+    for (const [addr, c] of this.chars) cast[addr] = c.char;
     const key = JSON.stringify(cast);
     if (key === this.cast || checking()) return;
     this.cast = key;
@@ -210,7 +212,7 @@ export default class Hawkthorne extends View {
     const t = /** @type {Record<string, Color>} */ (theme());
     this.live = Boolean(window()?.visible);
 
-    const live = everyone(agents(), terminals());
+    const live = everyone(agents(), /** @type {Terminal[]} */ (/** @type {unknown} */ (terminals())));
     const demo = live.length === 0 || shared("hawkthorne.demo") === true;
     const people = demo ? demoAgents(now) : live;
 
@@ -231,9 +233,11 @@ export default class Hawkthorne extends View {
       const [x, y] = c.leg ? c.leg.to : c.at;
       return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
     });
+    /** @type {Set<string>} */
     const shown = h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
+    /** @type {Set<string>} */
     const drawn = new Set();
     this.waiting = false;
     /** @type {(pictures: NativeElement[], yy: number) => { el: NativeElement, rank: number, yy: number }} */
@@ -267,6 +271,7 @@ export default class Hawkthorne extends View {
     front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
     // thrown things: paper balls and basketballs at the trash can
+    /** @type {NativeElement[]} */
     const thrown = [];
     for (const c of this.chars.values()) {
       if (c.ball && (now < c.ball.t1 || !c.made)) {

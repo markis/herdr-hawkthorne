@@ -26,6 +26,17 @@ interface Person {
   plays?: string;
 }
 
+/** What the mod reads of a terminal, as `hc ls --json` describes it. A helper can also end in an error. */
+interface Terminal {
+  address: string;
+  state?: string;
+  status?: Status | "error";
+  program?: { name: string };
+  name?: string;
+  template?: string;
+  title?: string;
+}
+
 interface Seat { x: number; y: number; dir: Dir; pose: Pose; plate: Point }
 interface Box { x1: number; y1: number; x2: number; y2: number }
 

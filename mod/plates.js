@@ -16,6 +16,7 @@ export const plateAt = (status, x, y, seat) => seat?.plate ?? [x, y + (status ==
 export function named(list) {
   /** @type {Point[]} */
   const placed = [];
+  /** @type {Set<string>} */
   const ids = new Set();
   for (const status of URGENCY) {
     for (const p of list) {

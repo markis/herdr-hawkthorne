@@ -16,6 +16,11 @@ local linters = new Mapping {
     glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
     check = "tsc"
   }
+  // no "any", written or inferred
+  ["type-coverage"] {
+    glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
+    check = "type-coverage -p . --strict --detail --at-least 100"
+  }
 }
 
 // The hook only reports problems. Run `hk fix` to apply fixes.

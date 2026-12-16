@@ -36,8 +36,11 @@ function route(a, b) {
   const open = (p, q) => !FURNITURE.some((f) => crosses(p, q, f));
   /** @type {{ at: Point, length: number, stops: Point[] }[]} */
   const best = [{ at: a, length: 0, stops: [] }];
+  /** @type {Set<Point>} */
   const done = new Set();
-  for (let first; (first = best.sort((p, q) => p.length - q.length).shift());) {
+  /** @type {typeof best[number] | undefined} */
+  let first;
+  while ((first = best.sort((p, q) => p.length - q.length).shift())) {
     const { at, length, stops } = first;
     if (at === b) return stops;
     if (done.has(at)) continue;
@@ -59,7 +62,7 @@ export function hash(s) {
 /** @type {(addr: string, now: number) => Character} */
 export function newChar(addr, now) {
   return {
-    addr, char: /** @type {any} */ (null), // assignCast fills it in
+    addr, char: /** @type {string} */ (/** @type {unknown} */ (null)), // assignCast fills it in
     at: [DOOR.x, DOOR.y], dir: "left", leg: null, path: null, slot: null,
     after: "stand", phase: "stand", status: null, mood: 0,
     next: now + 600 + (hash(addr) % 2400), doneAt: 0,

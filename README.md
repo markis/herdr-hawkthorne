@@ -106,6 +106,7 @@ to `main`.
 
 The mod is plain JavaScript, since Herdr runs it as it is, with its types in
 comments. `tsc` is one of the linters above: it checks them and builds nothing.
+`type-coverage`, another one, allows no `any`, written or inferred.
 The shapes are in `types/hawkthorne.d.ts`. `types/herdr.d.ts` covers the part of
 Herdr the mod uses. After updating Herdr, or using more of it, compare that with
 the real thing:

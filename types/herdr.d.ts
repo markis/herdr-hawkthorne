@@ -17,7 +17,7 @@ declare module "gpui-kit" {
   export interface NativeElement {
     id(name: string): this;
     child(child: Child): this;
-    children(children: Iterable<Child>): this;
+    children(children: Child[]): this;
     when(condition: unknown, branch: (el: this) => this): this;
     transition(property: Motion, policy: TransitionPolicy): this;
     loop(property: Motion, policy: LoopPolicy): this;
@@ -82,7 +82,7 @@ declare module "gpui-kit" {
 declare module "herdr" {
   export interface AgentInfo { address: string; status: Status; title: string; program: { name: string } }
   export function agents(): AgentInfo[];
-  export function terminals(): Record<string, any>[];
+  export function terminals(): Record<string, unknown>[];
   export function theme(): Record<string, string>;
   export function window(): { visible: boolean } | null;
   export function checking(): boolean;
