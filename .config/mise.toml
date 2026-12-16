@@ -6,6 +6,7 @@ oxlint = "1.98.0"
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
 typos = "1.53.0"
+editorconfig-checker = "4.0.2"
 "aqua:rhysd/actionlint" = "1.7.12" # the short name warns that mise prefers a fork
 "npm:markdownlint-cli" = "0.50.1"
 
