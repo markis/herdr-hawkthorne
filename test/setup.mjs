@@ -9,12 +9,18 @@ const pose = (n, fps) => ({ left: side(n, fps), right: side(n, fps) });
 const POSES = { idle: pose(1, 0), walk: pose(4, 6.25), climb: pose(2, 6.25), dance: pose(5, 5), acquire: pose(1, 0), throw: pose(1, 0), depressed: pose(1, 0),
   dead: pose(1, 0), gazeidle: pose(1, 0), punch: pose(1, 0), kick: pose(1, 0), interact: pose(2, 0) };
 
-// Elements record their builder calls as [name, ...args] in `.calls`.
+// Elements record their builder calls as [name, ...args] in `.calls`, and refuse
+// the animation timings that Herdr refuses.
 const GPUI = `
+  const timing = { loop: ["period", 100], transition: ["duration", 0] };
+  const check = (name, policy) => {
+    const [key, least] = timing[name], ms = policy[key];
+    if (!Number.isFinite(ms) || ms < least) throw new RangeError(name + " " + key + " must be at least " + least + " milliseconds, not " + ms);
+  };
   const node = (calls = []) => {
     const el = new Proxy({}, { get: (_, name) => name === "calls" ? calls
       : name === "when" ? (on, fn) => (on ? fn(el) : el)
-      : (...args) => { calls.push([name, ...args]); return el; } });
+      : (...args) => { if (name in timing) check(name, args[1]); calls.push([name, ...args]); return el; } });
     return el;
   };
   export const div = () => node();

@@ -44,12 +44,12 @@ export function advance(scene, now, demo) {
   if (monkey?.step > THEFT && !scene.visit.chased) { scene.visit.chased = true; scene.chase = true; }
 }
 
-/** The monkey at `now`, or null: what it does, where it is headed and for how much longer. */
+/** The monkey at `now`, or null: what it does, where it is headed, how long that takes and how much is left. */
 export function monkeyAt(scene, now) {
   if (!scene.visit) return null;
   let t = now - scene.visit.t0;
   for (const [i, [does, to, ms]] of VISIT.entries()) {
-    if (t < ms) return { step: i, does, to, left: ms - t, onTable: to === TABLE, look: i < THEFT ? "empty" : i === THEFT ? "gloat" : "spoon", frame: Math.floor(now / 220) };
+    if (t < ms) return { step: i, does, to, takes: ms, left: ms - t, onTable: to === TABLE, look: i < THEFT ? "empty" : i === THEFT ? "gloat" : "spoon", frame: Math.floor(now / 220) };
     t -= ms;
   }
   return null;
