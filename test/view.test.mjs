@@ -279,3 +279,11 @@ test("whoever appears while walking is drawn where they start, and sets off a ti
   r.run(1500, () => { const p = place(r, "b"); if (p) seen.push(p.join()); });
   assert.deepEqual([...new Set(seen)], [PASSAGE_SPOT.join(), PAINTING_SPOT.join()]);
 });
+
+test("the monkey's visit can be redrawn at any moment", () => {
+  const r = room({ a: "working" });
+  while (!r.view.scene.visit) r.run(1000);
+  const { t0 } = r.view.scene.visit;
+  for (let now = t0; r.view.scene.visit; now += 7) { mock.timers.setTime(now); r.redraw(); }
+  mock.timers.setTime(t0 + 60_000);
+});

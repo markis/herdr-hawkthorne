@@ -163,14 +163,14 @@ export default class Hawkthorne extends View {
   }
 
   /** The monkey, its feet at its place; it gets about in hops. */
-  monkey({ does, to, left, look, frame }, s) {
+  monkey({ does, to, takes, left, look, frame }, s) {
     const P = (v) => Math.round(v * s);
     const flight = { duration: Math.max(16, left), easing: "linear" };
     const hop = does === "run" ? 5 : does === "leap" ? 14 : 0;
     return div().id("monkey").absolute().left(P(to[0] - 12)).top(P(to[1] - 24)).w(P(24)).h(P(24))
       .transition("left", flight).transition("top", flight)
       .child(div().relative().size_full().child(picture(`${ART}/room/monkey-${look}-${[0, 1, 2, 1][frame % 4]}.png`, 0, 0, 24, 24, s))
-        .when(this.live && hop > 0, (e) => e.loop("top", { from: 0, to: P(-hop), period: does === "run" ? 240 : 2 * left })));
+        .when(this.live && hop > 0, (e) => e.loop("top", { from: 0, to: P(-hop), period: does === "run" ? 240 : takes })));
   }
 
   render(cx) {
