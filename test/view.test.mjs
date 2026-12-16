@@ -173,3 +173,21 @@ test("demo agents are not published", () => {
   r.run(1000);
   assert.equal(globalThis.herdr.shared?.["hawkthorne.cast"], undefined);
 });
+
+test("a spoken line appears on the timer alone, clear of both heads", () => {
+  const r = room({ a: "idle", b: "idle" });
+  r.run(500);
+  const now = Date.now();
+  Object.assign(r.char("a"), { at: [200, 320], leg: null, phase: "chat", partner: "b", next: now + 60_000, char: "jeff", say: { text: "Six seasons\nand a movie!", t0: now + 1000, t1: now + 3500 } });
+  Object.assign(r.char("b"), { at: [230, 320], leg: null, phase: "chat", partner: "a", next: now + 60_000, char: "vicki", say: { text: null, t0: 0, t1: 0 } });
+  r.show({ a: "idle", b: "idle" });
+  r.run(500);
+  assert.equal(byId(r.tree, "chat-a"), undefined);
+  r.run(1000);
+  assert.ok(labels(r.tree).includes("Six seasons") && labels(r.tree).includes("and a movie!"));
+  const bubble = byId(r.tree, "chat-a");
+  assert.ok(-(prop(bubble, "top") + prop(bubble, "h")) / 2 > Math.max(HEIGHTS.jeff, HEIGHTS.vicki));
+  assert.equal(byId(r.tree, "chat-b"), undefined);
+  r.run(3000);
+  assert.equal(byId(r.tree, "chat-a"), undefined);
+});

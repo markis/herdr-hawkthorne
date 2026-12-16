@@ -12,7 +12,7 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
   if it would be on top of someone
 - **done** — dances for a few seconds, after finding room if it was at a table.
   The third agent to finish sets off a nine-second rave
-- **idle** — wanders, chats, spars, studies the wall, mopes, throws paper at the
+- **idle** — wanders, chats (now and then with a line from the show), spars, studies the wall, mopes, throws paper at the
   trash can, or naps, on a couch if one is free
 - New agents enter through the door one at a time (if someone is in the doorway,
   they start at a free spot); agents that close leave and free their place
@@ -59,6 +59,7 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
 - `fsm.js` — what each character does: claiming tables and couches, walking
   (native left/top transitions, the world-of-codecraft pattern), keeping clear
   of each other, and picking something to do when idle
+- `phrases.js` — what they say in chats; add lines here
 - `demo.js` — the demo cast
 - `assets/` — character frames and faces, the baked room and props. Built by the
   project's tools from the game's own art, so CC BY-NC: see ATTRIBUTION.md

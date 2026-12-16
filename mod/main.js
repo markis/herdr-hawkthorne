@@ -19,7 +19,7 @@ import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
 import { everyone } from "./people.js";
 import { PLATE, named, plateTop } from "./plates.js";
-import { plan, poseFor, stageDue, ballState, raving } from "./fsm.js";
+import { plan, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
 const ART = "mods/hawkthorne/assets";
@@ -74,7 +74,7 @@ export default class Hawkthorne extends View {
       const k = frameAt(c.char, pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar");
       const staged = stageDue(c, now);
-      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""};`;
+      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${speech(c, now) ?? ""};`;
     }
     return s;
   }
@@ -125,13 +125,18 @@ export default class Hawkthorne extends View {
         .when(this.live, (e) => e.loop("top", { from: P(-72), to: P(-BANG_TOP), period: 480 }))
         .when(this.live, (e) => e.loop("opacity", { from: 0.55, to: 1, period: 520 })));
     }
-    if (c.phase === "chat") {
-      const h = Math.max(14, P(16));
+    const said = speech(c, now);
+    if (said) {
+      const rows = said === "dots" ? [] : said.split("\n");
+      const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
+      // a line is wide enough to reach over the partner, so it clears both heads
+      const head = Math.max(HEIGHTS[c.char], rows.length ? HEIGHTS[this.chars.get(c.partner)?.char] ?? 0 : 0);
       const bubble = div().px(5).h(h).rounded(6)
-        .bg(t.popover).border_1().border_color(t.border).flex().items_center().whitespace_nowrap()
-        .text_size(Math.max(9, P(10))).text_color(t.muted);
-      el = el.child(div().id(`chat-${a.address}`).absolute().left(P(-24)).top(P(-HEIGHTS[c.char] - 3) - h).w(2 * P(24)).h(h)
-        .flex().justify_center().child(this.live ? bubble.frames(["·", "· ·", "· · ·"], 600) : bubble.child("·")));
+        .bg(t.popover).border_1().border_color(t.border).flex().flex_col().items_center().justify_center().whitespace_nowrap()
+        .text_size(Math.max(9, P(rows.length ? 9 : 10))).line_height(`${Math.max(11, P(10))}px`).text_color(rows.length ? t.foreground : t.muted);
+      el = el.child(div().id(`chat-${a.address}`).absolute().left(P(-60)).top(P(-head - 3) - h).w(2 * P(60)).h(h)
+        .flex().justify_center().child(rows.length ? bubble.children(rows.map((row) => div().child(row)))
+          : this.live ? bubble.frames(["·", "· ·", "· · ·"], 600) : bubble.child("·")));
     }
     if (c.phase === "nap") { // floating z's
       for (let i = 0; i < 2; i++) {
@@ -192,7 +197,7 @@ export default class Hawkthorne extends View {
         const p = Math.min(1, (now - c.leg.t0) / Math.max(1, c.leg.t1 - c.leg.t0));
         yy = c.leg.from[1] + (c.leg.to[1] - c.leg.from[1]) * p;
       }
-      front.push({ el: this.character(a, c, now, t, plates.has(a.address), s), worker, blocked: a.status === "blocked", yy });
+      front.push({ el: this.character(a, c, now, t, plates.has(a.address), s), worker, rank: a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
       // a laptop on the table surface for each claimed spot
       if (c.slot?.type === "seat" && (a.status === "working" || a.status === "blocked")) {
         const seat = SEATS[c.slot.i];
@@ -201,8 +206,8 @@ export default class Hawkthorne extends View {
     }
     // depth sort: characters further up the room draw first, so anyone closer
     // to the viewer (lower on screen) passes in front; workers win ties, and
-    // blocked agents go on top so nothing hides their "!" or name
-    front.sort((x, y) => (x.blocked - y.blocked) || (x.yy - y.yy) || ((x.worker ? 0 : 1) - (y.worker ? 0 : 1)));
+    // speakers, then blocked agents, go on top so nothing hides what they show
+    front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy) || ((x.worker ? 0 : 1) - (y.worker ? 0 : 1)));
 
     // thrown things: paper balls at the trash can
     const thrown = [];

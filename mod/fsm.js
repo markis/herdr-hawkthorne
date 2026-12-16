@@ -4,9 +4,11 @@
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
 import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS } from "./room.js";
+import { script } from "./phrases.js";
 
 const SPEED = 62; // px per second
 const DANCE = 4600; // ms of celebration once a finished character is in place
+const TURN = 2600; // ms a spoken line stays up
 
 // The couches' footprint on the floor: no walking straight across it. Going
 // behind the couch means going around its left end (the right side is wall).
@@ -195,15 +197,34 @@ function beginDuet(chars, c, now, phase) {
   p.phase = phase;
   p.dir = c.dir === "right" ? "left" : "right";
   p.next = c.next + 400;
+  if (phase === "chat" && hash(`${c.addr}say${c.mood}`) % 3 === 0) converse(c, p, now);
+}
+
+/** Gives a chat its lines, one turn after the other, and makes it last as long. */
+function converse(c, p, now) {
+  const turns = script(c.char, p.char, hash(`${c.addr}line${c.mood}`));
+  if (!turns) return;
+  for (const o of [c, p]) {
+    const i = turns.findIndex(([who], k) => who === o.char && (c.char !== p.char || (k === 0) === (o === c)));
+    o.say = i < 0 ? { text: null, t0: 0, t1: 0 } : { text: turns[i][1], t0: now + i * TURN, t1: now + (i + 1) * TURN };
+    o.next = now + turns.length * TURN + (o === c ? 0 : 400);
+  }
+}
+
+/** What a character's bubble shows: a line, "dots", or null for no bubble. */
+export function speech(c, now) {
+  if (c.phase !== "chat" || c.leg) return null;
+  if (!c.say) return "dots";
+  return now >= c.say.t0 && now < c.say.t1 ? c.say.text : null;
 }
 
 /** End a chat or spar on both sides. */
 export function endDuet(chars, c, now) {
   const p = c.partner && chars.get(c.partner);
-  c.partner = null;
+  c.partner = c.say = null;
   if (c.phase === "chat" || c.phase === "spar") { c.phase = "stand"; c.next = now + 1200 + (hash(c.addr + "e") % 2500); }
   if (p && p.partner === c.addr) {
-    p.partner = null;
+    p.partner = p.say = null;
     if (p.phase === "chat" || p.phase === "spar") { p.phase = "stand"; p.next = now + 1200 + (hash(p.addr + "e") % 2500); }
   }
 }
