@@ -66,83 +66,91 @@
           "content": { "mod": "sheet-tabs" }
         },
         {
-          "id": "work-body",
-          "type": "row",
-          "resizable": false,
+          "id": "work-split",
+          "type": "column",
+          "gap": 8,
+          "divider": { "width": 2, "color": "#00000000", "hover": "accent", "active": "accent" },
           "children": [
-            { "id": "sheet-left-margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
             {
-              "id": "sheet",
+              "id": "work-body",
               "type": "row",
-              "background": "background",
-              "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
+              "resizable": false,
               "children": [
+                { "id": "sheet-left-margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
                 {
-                  "id": "main",
-                  "type": "block",
-                  "background": "border",
-                  "content": {
-                    "tab": "active",
-                    "pane": {
-                      "gap": 1,
-                      "background": "background",
-                      "border": { "width": 1, "color": "background" },
-                      "focus": { "width": 1, "color": "accent" },
-                      "focus_lone": false,
-                      "veil": 0.15,
-                      "lone": true,
-                      "header": {
-                        "content": { "mod": "sheet-pane" },
-                        "program_background": true,
-                        "height": 32
-                      }
-                    }
-                  }
-                },
-                {
-                  "id": "panel",
-                  "type": "column",
-                  "hidden": true,
-                  "size": { "px": 368 },
-                  "min": 280,
-                  "max": 900,
+                  "id": "sheet",
+                  "type": "row",
+                  "background": "background",
+                  "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
                   "children": [
                     {
-                      "id": "panel-body",
-                      "type": "stack",
-                      "active": "files",
+                      "id": "main",
+                      "type": "block",
+                      "background": "border",
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "gap": 1,
+                          "background": "background",
+                          "border": { "width": 1, "color": "background" },
+                          "focus": { "width": 1, "color": "accent" },
+                          "focus_lone": false,
+                          "veil": 0.15,
+                          "lone": true,
+                          "header": {
+                            "content": { "mod": "sheet-pane" },
+                            "program_background": true,
+                            "height": 32
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "panel",
+                      "type": "column",
+                      "hidden": true,
+                      "size": { "px": 368 },
+                      "min": 280,
+                      "max": 900,
                       "children": [
-                        { "id": "files", "type": "block", "content": { "mod": "files", "props": { "bare": true } } },
-                        { "id": "changes", "type": "block", "content": { "mod": "changes", "props": { "bare": true } } }
-                      ]
+                        {
+                          "id": "panel-body",
+                          "type": "stack",
+                          "active": "files",
+                          "children": [
+                            { "id": "files", "type": "block", "content": { "mod": "files", "props": { "bare": true } } },
+                            { "id": "changes", "type": "block", "content": { "mod": "changes", "props": { "bare": true } } }
+                          ]
+                        }
+                      ],
+                      "padding": [1, 0]
                     }
                   ],
-                  "padding": [1, 0]
-                }
-              ],
-              "divider": { "width": 1, "color": "border" }
-            },
-            { "id": "sheet-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }
-          ]
-        },
-        { "id": "study-gap", "type": "row", "size": { "px": 8 }, "children": [] },
-        {
-          "id": "study-row",
-          "type": "row",
-          "size": { "px": 300 },
-          "min": 160,
-          "children": [
-            { "id": "study-left-margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
-            {
-              "id": "study-sheet",
-              "type": "row",
-              "background": "background",
-              "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
-              "children": [
-                { "id": "study-room-pane", "type": "block", "content": { "mod": "hawkthorne-study-room" } }
+                  "divider": { "width": 1, "color": "border" }
+                },
+                { "id": "sheet-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }
               ]
             },
-            { "id": "study-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }
+            {
+              "id": "study-row",
+              "type": "row",
+              "size": { "px": 300 },
+              "min": 160,
+              "max": 640,
+              "children": [
+                { "id": "study-left-margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
+                {
+                  "id": "study-sheet",
+                  "type": "row",
+                  "background": "background",
+                  "corners": { "radii": [0, 0, 0, 0], "outside": "chrome" },
+                  "children": [
+                    { "id": "study-room-pane", "type": "block", "content": { "mod": "hawkthorne-study-room" } }
+                  ]
+                },
+                { "id": "study-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }
+              ]
+            }
           ]
         },
         { "id": "work-bottom", "type": "row", "size": { "px": 8 }, "children": [] }
