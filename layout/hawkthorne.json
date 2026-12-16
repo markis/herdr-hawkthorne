@@ -63,7 +63,7 @@
           "type": "block",
           "size": { "px": 46 },
           "window_drag": true,
-          "content": { "mod": "sheet-tabs" }
+          "content": { "mod": "hawkthorne-tabs" }
         },
         {
           "id": "work-split",

@@ -33,7 +33,7 @@ whenever no live agents exist.
 - `layout/hawkthorne.json` — the optional layout: the default
   Herdr window (sidebar + tab bar) with the Study Room as a bottom strip
 - `theme/hawkthorne.json` — the layout's colours, taken from the room art
-- `sidebar/faces.js` — puts each agent's character in the Agents list
+- `window/faces.js` — puts each agent's character in the Agents list
 - `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to one
   commit: the sprite sheets, animations, props and `studyroom.tmx` the tools read
 - `tools/` — Node (built-ins only, no npm):
@@ -45,9 +45,9 @@ whenever no live agents exist.
     off, so Herdr's smoothing has no neighbouring image to pick up
   - `png.mjs`, `source.mjs` — a dependency-free PNG codec, and where the game's
     files are
-  - `make-sidebar.mjs` — builds the mod `hawkthorne-agents` by patching the
-    installed Herdr's own `sheet-side`; run it again after a Herdr update. It
-    stops with an error if Herdr's code no longer matches
+  - `patch-herdr.mjs` — builds the mods `hawkthorne-agents` and `hawkthorne-tabs`
+    by patching the installed Herdr's own; run it again after a Herdr update. It
+    stops with an error, changing nothing, if Herdr's code no longer matches
 
 ## Install / iterate
 

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs the Hawkthorne mod into herdr-app: copies the mod code and theme,
 # regenerates the mod's assets (character cells, data.js, the baked room and
-# props) from the game's own files (a submodule, fetched if missing), builds the
-# Agents list from Herdr's own sidebar, and then copies the layout that uses them.
+# props) from the game's own files (a submodule, fetched if missing), patches
+# Herdr's own sidebar and tab bar, and then copies the layout that uses them.
 set -e
 cd "$(dirname "$0")"
 
@@ -18,8 +18,8 @@ cp theme/hawkthorne.json "$THEMES/"
 
 node tools/extract-frames.mjs
 node tools/bake-room.mjs
-node tools/make-sidebar.mjs
+node tools/patch-herdr.mjs
 cp layout/hawkthorne.json "$LAYOUTS/"
 
-herdr-app check "$MOD"
+for mod in "$MOD" "$MOD-agents" "$MOD-tabs"; do herdr-app check "$mod"; done
 echo "installed: $MOD"

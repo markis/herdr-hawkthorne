@@ -64,8 +64,8 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
 - `demo.js` — the demo cast
 - `assets/` — character frames and faces, the baked room and props. Built by the
   project's tools from the game's own art, so CC BY-NC: see ATTRIBUTION.md
-- `hawkthorne-agents`, beside this mod — Herdr's own sidebar with faces added,
-  built by the project's `tools/make-sidebar.mjs`
+- `hawkthorne-agents` and `hawkthorne-tabs`, beside this mod — Herdr's own sidebar
+  and tab bar, patched by the project's `tools/patch-herdr.mjs`
 
 Movement is slot choreography, not physics: native GPUI transitions carry the
 characters between named spots (feet-point anchors, per world-of-codecraft),
