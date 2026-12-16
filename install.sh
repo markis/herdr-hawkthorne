@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs the Study Room F mod into herdr-app: copies the mod code and theme,
 # regenerates the mod's assets (character cells, data.js, the baked room and
-# props) from assets-src/, and then copies the layout that uses them.
+# props) from assets-src/, builds the Agents list from Herdr's own sidebar, and
+# then copies the layout that uses them.
 set -e
 cd "$(dirname "$0")"
 
@@ -15,6 +16,7 @@ cp theme/hawkthorne-study-room.json "$THEMES/"
 
 node tools/extract-frames.mjs
 node tools/bake-room.mjs
+node tools/make-sidebar.mjs
 cp layout/hawkthorne-study-room.json "$LAYOUTS/"
 
 herdr-app check "$MOD"

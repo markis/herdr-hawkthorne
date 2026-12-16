@@ -26,8 +26,8 @@ const HERDR = `
   export const theme = () => ({});
   export const window = () => ({ visible: true });
   export const checking = () => false;
-  export const shared = () => undefined;
-  export const setShared = () => {};
+  export const shared = (key) => globalThis.herdr.shared?.[key];
+  export const setShared = (key, value) => { (globalThis.herdr.shared ??= {})[key] = value; (globalThis.herdr.sets ??= []).push(key); };
   export const run = (...args) => { (globalThis.herdr.ran ??= []).push(args); };
   export const nextCommand = () => new Promise(() => {});`;
 

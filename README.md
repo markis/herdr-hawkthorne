@@ -28,6 +28,7 @@ whenever no live agents exist.
 - `layout/hawkthorne-study-room.json` — the optional layout: the default
   Herdr window (sidebar + tab bar) with the Study Room as a bottom strip
 - `theme/hawkthorne-study-room.json` — the layout's colours, taken from the room art
+- `sidebar/faces.js` — puts each agent's character in the Agents list
 - `assets-src/` — pulled from [hawkthorne/hawkthorne-journey](https://github.com/hawkthorne/hawkthorne-journey):
   character sprite sheets, `character_map.json`, `character.lua`, room
   sprites, and the game's own `studyroom.tmx`
@@ -40,6 +41,9 @@ whenever no live agents exist.
     off, so Herdr's smoothing has no neighbouring image to pick up
   - `sit-poses.mjs`, `png.mjs` — the composed-sit experiment and the
     dependency-free PNG codec
+  - `make-sidebar.mjs` — builds the mod `hawkthorne-agents` by patching the
+    installed Herdr's own `sheet-side`; run it again after a Herdr update. It
+    stops with an error if Herdr's code no longer matches
 - `PROMPT.md` — the original build brief
 - `verify.html` — sprite-sheet verifier (open in a browser)
 

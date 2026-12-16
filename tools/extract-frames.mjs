@@ -58,6 +58,18 @@ function height(cell) {
   return FRAME - Math.floor(top / 4 / FRAME);
 }
 
+const FACE = 22;
+const FACE_DROP = { jeff: 4 }; // past tall hair
+
+/** The head of a standing cell, centred. */
+function face(cell, name) {
+  const on = (x, y) => cell.rgba[(y * FRAME + x) * 4 + 3] > 0;
+  const top = FRAME - height(cell), columns = [];
+  for (let x = 0; x < FRAME; x++) for (let y = top; y < top + 16; y++) if (on(x, y)) { columns.push(x); break; }
+  const left = Math.round((columns[0] + columns.at(-1) + 1) / 2) - FACE / 2;
+  return crop(cell, left, top + (FACE_DROP[name] ?? 0), FACE, FACE);
+}
+
 const map = JSON.parse(readFileSync(join(SRC, "character_map.json"), "utf8"));
 const chars = {}, heights = {};
 const manifest = { frame: FRAME, sheet: "base.png (576×768, 12 cols × 16 rows of 48px)", source: "hawkthorne/hawkthorne-journey src/characters", characters: {} };
@@ -89,6 +101,8 @@ for (const name of CAST) {
       }
     }
   }
+  const [[fc, fr]] = poses.idle.left.frames;
+  writePng(join(OUT, name, "face.png"), bordered(face(crop(sheet, (fc - 1) * FRAME, (fr - 1) * FRAME, FRAME, FRAME), name)));
   chars[name] = poses;
   const idle = Object.values(poses.idle).flatMap((t) => t.frames);
   heights[name] = Math.max(...idle.map(([c, r]) => height(crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME))));

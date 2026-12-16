@@ -92,3 +92,9 @@ test("each character's recorded height is where their standing sprite tops out",
     assert.ok(Math.abs(HEIGHTS[name] - (49 - top)) <= 1, `${name}: ${HEIGHTS[name]}`);
   }
 });
+
+test("every character has a 22px face", () => {
+  const faces = pngs().filter(([name]) => name.endsWith("face.png"));
+  assert.equal(faces.length, 13);
+  for (const [name, img] of faces) assert.deepEqual([img.width, img.height], [24, 24], name);
+});

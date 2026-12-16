@@ -33,6 +33,7 @@ export default class StudyRoom extends View {
     this.chars = new Map();
     this.timer = null;
     this.sig = "";
+    this.cast = "";
     this.rave = { count: 0, until: 0 };
     this.pw = undefined;
     this.ph = undefined;
@@ -76,6 +77,15 @@ export default class StudyRoom extends View {
       s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""};`;
     }
     return s;
+  }
+
+  /** Tells the sidebar who plays whom. After the render, since it redraws every mod. */
+  publish(cx) {
+    const cast = Object.fromEntries([...this.chars].map(([addr, c]) => [addr, c.char]));
+    const key = JSON.stringify(cast);
+    if (key === this.cast || checking()) return;
+    this.cast = key;
+    cx.spawn(async () => setShared("hsr.cast", cast));
   }
 
   /** One shared data timer while something needs frames; nothing ticks when the room is still. */
@@ -157,6 +167,7 @@ export default class StudyRoom extends View {
 
     plan(this.chars, people, now);
     assignCast(this.chars);
+    if (!demo) this.publish(cx);
 
     const partying = raving(this.rave, people.filter((p) => p.status === "done").length, now);
 

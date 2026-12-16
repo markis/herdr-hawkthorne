@@ -26,7 +26,7 @@ function room(statuses) {
   const view = new StudyRoom();
   let tickFn = null, dirty = true, now = Date.now();
   const cx = {
-    focus_handle: () => ({ focus() {} }), spawn() {}, notify: () => { dirty = true; },
+    focus_handle: () => ({ focus() {} }), spawn: (fn) => { fn(cx); }, notify: () => { dirty = true; },
     timer: { every: (_ms, fn) => { tickFn = fn; return { cancel: () => { tickFn = null; } }; } },
   };
   const show = (next) => {
@@ -158,4 +158,18 @@ test("a grandchild without a pane gets a character, and clicking it peeks", () =
   prop(byId(r.tree, "hit-c"), "on_click")();
   prop(byId(r.tree, "hit-a"), "on_click")();
   assert.deepEqual(globalThis.herdr.ran, [["terminal.peek", { terminal: "c" }], ["agent.focus", { terminal: "a" }]]);
+});
+
+test("the room publishes who plays whom, only when that changes", () => {
+  const r = room({ a: "working", b: "idle" });
+  r.run(3000);
+  const { shared, sets } = globalThis.herdr;
+  assert.deepEqual(shared["hsr.cast"], { a: r.char("a").char, b: r.char("b").char });
+  assert.equal(sets.filter((key) => key === "hsr.cast").length, 1);
+});
+
+test("demo agents are not published", () => {
+  const r = room({});
+  r.run(1000);
+  assert.equal(globalThis.herdr.shared?.["hsr.cast"], undefined);
 });
