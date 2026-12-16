@@ -18,7 +18,12 @@ contributors, CC BY-NC.*
   done at once triggers a rave
 - **idle** — wanders the floor, chats with other idle agents, spars, gazes at
   the wall fixtures, mopes, plays trashketball at the trash can, or naps on
-  the couch (walking around it, never over it)
+  the couch
+
+In the game, the crooked painting hides a secret passage. Here too: every so often
+someone idle straightens it, and slips away for a while. And a couple of times an
+hour a monkey comes out of the vent, steals a spoon off the
+table and runs, with someone idle after it.
 
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do

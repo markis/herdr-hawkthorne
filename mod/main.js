@@ -12,14 +12,15 @@
 
 import { View, div } from "gpui-kit";
 import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme } from "herdr";
-import { ROOM, TABLE_DEPTH, SEATS, BANG_TOP, roomBack, studyTable, fitScale } from "./room.js";
+import { ROOM, TABLE_DEPTH, BANG_TOP, roomBack, smoke, studyTable, fitScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { assignCast } from "./cast.js";
 import { everyone } from "./people.js";
 import { PLATE, named, plateAt } from "./plates.js";
-import { plan, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
+import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
+import { plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { demoAgents } from "./demo.js";
 
 const ART = "mods/hawkthorne/assets";
@@ -35,6 +36,9 @@ export default class Hawkthorne extends View {
     this.sig = "";
     this.cast = "";
     this.rave = { count: 0, until: 0 };
+    this.scene = newScene(Date.now());
+    this.drawn = new Set(); // who was on show in the last render
+    this.waiting = false; // someone has yet to set off
     this.handle = cx.focus_handle();
     if (checking()) return;
     cx.spawn(async (cx2) => {
@@ -60,10 +64,10 @@ export default class Hawkthorne extends View {
     return joins ? "dance" : poseFor(c, now);
   }
 
-  /** What would change on the next tick: the rave, frames, legs, due decisions,
+  /** What would change on the next tick: the scene, the rave, frames, legs, due decisions,
    *  thrown balls and staged-activity steps. Unchanged = no redraw. */
   signature(now) {
-    let s = now < this.rave.until ? "rave;" : "";
+    let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}`;
     for (const a of this.people) {
       const c = this.chars.get(a.address);
       const pose = this.pose(a, c, now);
@@ -101,7 +105,8 @@ export default class Hawkthorne extends View {
   character(a, c, now, t, plate, s) {
     const pose = this.pose(a, c, now);
     const k = frameAt(c.char, pose, c.dir, now);
-    const pos = c.leg ? c.leg.to : c.at;
+    // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
+    const pos = !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
     const dur = c.leg ? Math.max(16, c.leg.t1 - now) : 16;
     const P = (v) => Math.round(v * s);
 
@@ -157,6 +162,17 @@ export default class Hawkthorne extends View {
     return el;
   }
 
+  /** The monkey, its feet at its place; it gets about in hops. */
+  monkey({ does, to, left, look, frame }, s) {
+    const P = (v) => Math.round(v * s);
+    const flight = { duration: Math.max(16, left), easing: "linear" };
+    const hop = does === "run" ? 5 : does === "leap" ? 14 : 0;
+    return div().id("monkey").absolute().left(P(to[0] - 12)).top(P(to[1] - 24)).w(P(24)).h(P(24))
+      .transition("left", flight).transition("top", flight)
+      .child(div().relative().size_full().child(picture(`${ART}/room/monkey-${look}-${[0, 1, 2, 1][frame % 4]}.png`, 0, 0, 24, 24, s))
+        .when(this.live && hop > 0, (e) => e.loop("top", { from: 0, to: P(-hop), period: does === "run" ? 240 : 2 * left })));
+  }
+
   render(cx) {
     const now = Date.now();
     const t = theme();
@@ -166,7 +182,8 @@ export default class Hawkthorne extends View {
     const demo = live.length === 0 || shared("hawkthorne.demo") === true;
     const people = demo ? demoAgents(now) : live;
 
-    plan(this.chars, people, now);
+    advance(this.scene, now, demo);
+    plan(this.chars, people, now, this.scene);
     assignCast(this.chars);
     if (!demo) this.publish(cx);
 
@@ -179,27 +196,36 @@ export default class Hawkthorne extends View {
     const wanted = people.map((a) => {
       const c = this.chars.get(a.address);
       const [x, y] = c.leg ? c.leg.to : c.at;
-      const seat = !c.leg && c.slot?.type === "seat" ? SEATS[c.slot.i] : null;
-      return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, seat) };
+      return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
     });
     const shown = h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
+    const drawn = new Set();
+    this.waiting = false;
     const front = [{ el: div().absolute().left(0).top(0).children(studyTable(s)), rank: 0, yy: TABLE_DEPTH }];
     for (const a of people) {
       const c = this.chars.get(a.address);
+      if (c.phase === "away") continue;
+      drawn.add(a.address);
+      if (c.leg && !this.drawn.has(a.address)) this.waiting = true;
       // depth: where they are on screen right now (mid-leg interpolates)
       let yy = c.at[1];
       if (c.leg) {
         const p = Math.min(1, (now - c.leg.t0) / Math.max(1, c.leg.t1 - c.leg.t0));
         yy = c.leg.from[1] + (c.leg.to[1] - c.leg.from[1]) * p;
       }
-      front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && c.slot?.type === "seat" ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
+      front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && placeOf(c) ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
     }
+    this.drawn = drawn;
+    const puff = puffFrame(this.scene, now);
+    if (puff !== null) front.push({ el: smoke(puff, s), rank: 1, yy: 0 });
+    const monkey = monkeyAt(this.scene, now);
+    if (monkey) front.push({ el: this.monkey(monkey, s), rank: monkey.onTable ? 3 : 0, yy: monkey.to[1] });
     // depth sort: characters further up the room draw first, so anyone closer
     // to the viewer (lower on screen) passes in front. Speakers, then blocked
     // agents, go on top so nothing hides what they show, unless they are behind
-    // the table
+    // the table; the monkey on the table tops them all
     front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
     // thrown things: paper balls at the trash can
@@ -223,7 +249,7 @@ export default class Hawkthorne extends View {
       : [];
 
     const room = div().id("room").absolute().left(offX).top(offY).w(Math.round(ROOM.w * s)).h(Math.round(ROOM.h * s))
-      .children(roomBack(s))
+      .children(roomBack(s, this.scene.open))
       .children(front.map((f) => f.el))
       .children(thrown)
       .children(rave);
