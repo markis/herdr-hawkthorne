@@ -1,0 +1,72 @@
+// Study Room F geometry, slot inventory, and the layered room render.
+// The base room is the game's own 29×14-tile map (696×336 at 24px tiles);
+// props sit at the coordinates its studyroom.tmx gives, tuned for the show's
+// central-table arrangement. Z-order: background, back chairs/couches,
+// back-row characters, table, front-row characters, per-character UI.
+
+import { div, image } from "gpui-kit";
+
+const ART = "mods/hawkthorne-study-room/assets/room";
+
+export const ROOM = { w: 696, h: 336, floor: 306 };
+// New agents appear at the room's door (drawn at x 456-480 in the map art).
+export const DOOR = { x: 468, y: 306 };
+
+// The study zone: gazette tables along the back wall. Five tables, slightly
+// overlapping so their surfaces read as one continuous counter (the art has a
+// few transparent edge pixels). TABLE_TOP 221 keeps their back edge just above
+// the wall-floor line (y 240). Working characters claim a table, stand
+// centered in front of it, and play the climb pose — facing the wall, arms
+// over the surface.
+export const TABLES = [{ x: 64 }, { x: 152 }, { x: 240 }, { x: 328 }];
+export const TABLE_W = 96, TABLE_H = 48, TABLE_TOP = 221;
+
+// Where the workers stand (feet anchor): centered on each table, on the floor
+// in front of it, between the viewer and the table, facing the wall.
+export const SEATS = TABLES.map((tb) => ({ x: tb.x + TABLE_W / 2, y: TABLE_TOP + 47 }));
+
+// Wanderer activity spots. Idlers stay clear of the side walls (x padding) and
+// never stand ON the couch: they can stand behind it (y 262, between the wall
+// line and the couch back), in front of it (y 320, on the deeper carpet), or
+// nap on it (claimed cushions).
+export const TRASHCAN = { x: 455, y: 289 };            // 13×17, by the door
+export const BALL_SPOT = { x: 575, y: 320 };
+export const BOARD_SPOTS = [[70, 302], [545, 320]];
+export const COUCH = { x: 500, y: 271, w: 70, h: 35 }; // two couch2s side by side
+export const CUSHIONS = [{ x: 535, y: 290 }, { x: 605, y: 290 }];
+
+// Floor waypoints for wanderers: [x, y]. Padded from the side walls, out of
+// the study zone (the tables and their workers, x 64-424), and off the couch.
+export const WANDER = [
+  [70, 306], [440, 306],
+  [535, 262], [605, 262], // behind the couch
+  [535, 320], [605, 320], // in front of the couch
+];
+
+/** Place a prop image at design coordinates, scaled by s. */
+const at = (img, x, y, w, h, s) =>
+  image(img).absolute().left(Math.round(x * s)).top(Math.round(y * s)).w(Math.round(w * s)).h(Math.round(h * s));
+
+/** Background props: the tile room, the trash can, and the couches. */
+export function roomBack(s) {
+  return [
+    at(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
+    at(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s),
+    at(`${ART}/couch2.png`, COUCH.x, COUCH.y, COUCH.w, COUCH.h, s),
+    at(`${ART}/couch2.png`, COUCH.x + COUCH.w, COUCH.y, COUCH.w, COUCH.h, s),
+  ];
+}
+
+/** The table layer: drawn after the table workers so they work at its edge. */
+export function roomTables(s) {
+  return TABLES.map((tb) => at(`${ART}/gazettetable.png`, tb.x, TABLE_TOP, TABLE_W, TABLE_H, s));
+}
+
+/** The scale that fills the pane's width with the room (snapped to a whole
+ *  multiple when close, so pixels stay square; never below 1×, capped at 3×). */
+export function fitScale(w) {
+  let s = Math.max(1, w / ROOM.w);
+  const r = Math.round(s);
+  if (r >= 1 && Math.abs(s - r) <= 0.12) s = r;
+  return Math.min(s, 3);
+}

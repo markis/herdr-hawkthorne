@@ -1,0 +1,9 @@
+{
+  "place": "bottom",
+  "size": 280,
+  "focusable": true,
+  "title": "Study Room F",
+  "palette": [
+    { "title": "Study Room: toggle demo mode", "command": "hawkthorne-study-room.demo", "words": "demo study room hawkthorne greendale" }
+  ]
+}

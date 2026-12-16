@@ -1,0 +1,189 @@
+// Minimal PNG codec for the Study Room build tools: decode (8-bit, color types
+// 0/2/3/4/6, no interlace) and encode (RGBA 8-bit). Node built-ins only.
+
+import { inflateSync, deflateSync } from "node:zlib";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+const crcTable = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+
+const chunk = (type, data) => {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([len, body, crc]);
+};
+
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+}
+
+/** Decode a PNG into { width, height, rgba: Uint8Array } */
+export function decodePng(buf) {
+  if (!buf.subarray(0, 8).equals(SIG)) throw new Error("not a PNG");
+  let pos = 8, w = 0, h = 0, depth = 8, ctype = 0, interlace = 0;
+  let palette = null, trns = null;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString("ascii", pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    pos += 12 + len;
+    if (type === "IHDR") {
+      w = data.readUInt32BE(0);
+      h = data.readUInt32BE(4);
+      depth = data[8];
+      ctype = data[9];
+      interlace = data[12];
+    } else if (type === "PLTE") palette = data;
+    else if (type === "tRNS") trns = data;
+    else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+  }
+  if (depth !== 8 && !(depth >= 1 && depth <= 4 && ctype === 3)) {
+    throw new Error(`unsupported bit depth ${depth} (color type ${ctype})`);
+  }
+  if (interlace) throw new Error("interlaced PNG not supported");
+  const bpp = depth === 8 ? BPP[ctype] : 1; // sub-byte depths filter byte-wise
+  if (!bpp) throw new Error(`unsupported color type ${ctype}`);
+
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = depth === 8 ? w * bpp : Math.ceil((w * depth) / 8);
+  const px = new Uint8Array(raw.length - h); // filtered rows removed
+  const prev = new Uint8Array(stride);
+  let src = 0, dst = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[src++];
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? px[dst + x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      const v = raw[src + x];
+      px[dst + x] =
+        f === 0 ? v :
+        f === 1 ? v + a :
+        f === 2 ? v + b :
+        f === 3 ? v + ((a + b) >> 1) :
+        v + paeth(a, b, c);
+    }
+    prev.set(px.subarray(dst, dst + stride));
+    src += stride;
+    dst += stride;
+  }
+
+  const rgba = new Uint8Array(w * h * 4);
+  const subIndex = (i, x) => { // palette index for sub-byte depths
+    const bit = x * depth;
+    return (px[i + (bit >> 3)] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+  };
+  for (let i = 0, n = w * h; i < n; i++) {
+    const x = i % w, r = i * 4;
+    const o = i * bpp;
+    if (ctype === 0) {
+      rgba[r] = rgba[r + 1] = rgba[r + 2] = px[o];
+      rgba[r + 3] = 255;
+    } else if (ctype === 2) {
+      rgba.set(px.subarray(o, o + 3), r); rgba[r + 3] = 255;
+    } else if (ctype === 3) {
+      const idx = depth === 8 ? px[i] : subIndex(i - x, x);
+      rgba[r] = palette[idx * 3]; rgba[r + 1] = palette[idx * 3 + 1]; rgba[r + 2] = palette[idx * 3 + 2];
+      rgba[r + 3] = trns && idx < trns.length ? trns[idx] : 255;
+    } else if (ctype === 4) {
+      rgba[r] = rgba[r + 1] = rgba[r + 2] = px[o];
+      rgba[r + 3] = px[o + 1];
+    } else {
+      rgba.set(px.subarray(o, o + 4), r);
+    }
+  }
+  return { width: w, height: h, rgba };
+}
+
+/** Encode RGBA 8-bit PNG data ({ width, height, rgba }) to a Buffer */
+export function encodePng(img) {
+  const { width: w, height: h, rgba } = img;
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; ihdr[9] = 6; // 8-bit RGBA
+  const stride = w * 4;
+  const raw = Buffer.alloc((stride + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (stride + 1)] = 0; // filter none
+    Buffer.from(rgba.buffer, rgba.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
+  }
+  return Buffer.concat([
+    SIG,
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+export const readPng = (path) => decodePng(readFileSync(path));
+export const writePng = (path, img) => writeFileSync(path, encodePng(img));
+
+/** Crop an image to a sub-rectangle */
+export function crop(img, x, y, w, h) {
+  x = Math.round(x); y = Math.round(y);
+  const rgba = new Uint8Array(w * h * 4);
+  for (let r = 0; r < h; r++) {
+    const s = ((y + r) * img.width + x) * 4;
+    rgba.set(img.rgba.subarray(s, s + w * 4), r * w * 4);
+  }
+  return { width: w, height: h, rgba };
+}
+
+/** Flip horizontally */
+export function flipH(img) {
+  const rgba = new Uint8Array(img.width * img.height * 4);
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const from = (y * img.width + (img.width - 1 - x)) * 4;
+      rgba.set(img.rgba.subarray(from, from + 4), (y * img.width + x) * 4);
+    }
+  }
+  return { width: img.width, height: img.height, rgba };
+}
+
+/** Composite src over dst at (x, y) (alpha blend) */
+export function composite(dst, src, x, y) {
+  for (let r = 0; r < src.height; r++) {
+    const dy = y + r;
+    if (dy < 0 || dy >= dst.height) continue;
+    for (let c = 0; c < src.width; c++) {
+      const dx = x + c;
+      if (dx < 0 || dx >= dst.width) continue;
+      const s = (r * src.width + c) * 4, d = (dy * dst.width + dx) * 4;
+      const a = src.rgba[s + 3] / 255;
+      if (a === 0) continue;
+      dst.rgba[d] = Math.round(src.rgba[s] * a + dst.rgba[d] * (1 - a));
+      dst.rgba[d + 1] = Math.round(src.rgba[s + 1] * a + dst.rgba[d + 1] * (1 - a));
+      dst.rgba[d + 2] = Math.round(src.rgba[s + 2] * a + dst.rgba[d + 2] * (1 - a));
+      dst.rgba[d + 3] = Math.max(dst.rgba[d + 3], src.rgba[s + 3]);
+    }
+  }
+  return dst;
+}
+
+/** A blank RGBA image */
+export const blank = (w, h) => ({ width: w, height: h, rgba: new Uint8Array(w * h * 4) });
