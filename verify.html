@@ -71,7 +71,7 @@ legend.querySelectorAll(".pose").forEach(el => el.onclick = () => {
 });
 
 function load() {
-  img.src = `assets-src/characters/${charSel.value}/base.png`;
+  img.src = `vendor/hawkthorne-journey/src/images/characters/${charSel.value}/base.png`;
   img.onload = draw;
 }
 function cellRect(c, r) { return [(c-1)*FRAME*SCALE, (r-1)*FRAME*SCALE, FRAME*SCALE, FRAME*SCALE]; }

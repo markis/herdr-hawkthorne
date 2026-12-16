@@ -1,16 +1,14 @@
 // Extract 48×48 character frames from the Hawkthorne base sheets.
-// Reads: assets-src/characters/<name>/base.png, character.json, and character_map.json.
+// Reads: each character's sheet and animations, and the shared ones (see source.mjs).
 // Writes: <mod>/assets/characters/<name>/<col>_<row>.png plus data.js (merged pose tables)
 // and manifest.json (human-readable provenance). Node built-ins only.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { readPng, writePng, crop, bordered } from "./png.mjs";
+import { ANIMATIONS, character, sheet as sheetOf } from "./source.mjs";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url))); // the project dir
-const SRC = join(ROOT, "assets-src");
 const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne-study-room");
 const OUT = join(MOD, "assets/characters");
 
@@ -70,13 +68,13 @@ function face(cell, name) {
   return crop(cell, left, top + (FACE_DROP[name] ?? 0), FACE, FACE);
 }
 
-const map = JSON.parse(readFileSync(join(SRC, "character_map.json"), "utf8"));
+const map = JSON.parse(readFileSync(ANIMATIONS, "utf8"));
 const chars = {}, heights = {};
 const manifest = { frame: FRAME, sheet: "base.png (576×768, 12 cols × 16 rows of 48px)", source: "hawkthorne/hawkthorne-journey src/characters", characters: {} };
 
 for (const name of CAST) {
-  const sheet = readPng(join(SRC, "characters", name, "base.png"));
-  const overrides = JSON.parse(readFileSync(join(SRC, "characters", name, "character.json"), "utf8")).animations ?? {};
+  const sheet = readPng(sheetOf(name));
+  const overrides = JSON.parse(readFileSync(character(name), "utf8")).animations ?? {};
   const poses = {};
   for (const pose of POSES) {
     const entry = overrides[pose] ?? map[pose];

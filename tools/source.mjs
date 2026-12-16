@@ -1,0 +1,18 @@
+// Where the game's art and data live: the hawkthorne-journey submodule.
+
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const GAME = join(dirname(dirname(fileURLToPath(import.meta.url))), "vendor/hawkthorne-journey/src");
+if (!existsSync(GAME)) {
+  console.error("The game's art is missing. Fetch it with:\n  git submodule update --init");
+  process.exit(1);
+}
+
+export const STUDY_ROOM = join(GAME, "maps/studyroom.tmx");
+export const TILESET = join(GAME, "images/tilesets/greendale-interior.png");
+export const ANIMATIONS = join(GAME, "character_map.json");
+export const sheet = (name) => join(GAME, `images/characters/${name}/base.png`);
+export const character = (name) => join(GAME, `characters/${name}.json`);
+export const prop = (name) => join(GAME, `images/sprites/greendale/${name}.png`);

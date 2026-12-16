@@ -29,9 +29,8 @@ whenever no live agents exist.
   Herdr window (sidebar + tab bar) with the Study Room as a bottom strip
 - `theme/hawkthorne-study-room.json` — the layout's colours, taken from the room art
 - `sidebar/faces.js` — puts each agent's character in the Agents list
-- `assets-src/` — pulled from [hawkthorne/hawkthorne-journey](https://github.com/hawkthorne/hawkthorne-journey):
-  character sprite sheets, `character_map.json`, `character.lua`, room
-  sprites, and the game's own `studyroom.tmx`
+- `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to one
+  commit: the sprite sheets, animations, props and `studyroom.tmx` the tools read
 - `tools/` — Node (built-ins only, no npm):
   - `extract-frames.mjs` — crops 48×48 character cells per pose and writes
     `data.js` + `manifest.json` into the mod
@@ -48,6 +47,9 @@ whenever no live agents exist.
 - `verify.html` — sprite-sheet verifier (open in a browser)
 
 ## Install / iterate
+
+Clone with `--recurse-submodules --shallow-submodules`, or let `install.sh`
+fetch the game (about 180 MB on disk).
 
 ```sh
 ./install.sh          # code + layout + regenerate assets + herdr-app check
@@ -67,10 +69,8 @@ Runs the mod's logic under plain Node with the host modules stubbed.
 
 ## Licensing
 
-Character artwork, room tiles and prop sprites are © Project Hawkthorne
-contributors, licensed **CC BY-NC 3.0** (non-commercial) — see
-`mod/ATTRIBUTION.md`. The game's code is MIT; none of it is copied here.
-This is a personal mod: **do not publish the artwork** (e.g. pushing this
-repo public) without honoring the non-commercial terms — keep the repo
-private, or drop `assets-src/` (it can be re-fetched) and the mod's
-generated assets from any public copy.
+None of the game's art is in this repo. It comes from the submodule, and the
+tools bake it on your machine. It is © Project Hawkthorne contributors and
+**CC BY-NC**: non-commercial use only, with credit, which also covers the baked
+files in your mods folder and any screenshots. See `mod/ATTRIBUTION.md`. The
+game's code is MIT; none of it is copied here.

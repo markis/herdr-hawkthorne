@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
+import { TILESET } from "../tools/source.mjs";
 import { roomBack, roomTables } from "../mod/room.js";
 import { body } from "../mod/sprites.js";
 
@@ -55,7 +56,7 @@ test("every room image the mod draws is baked from the repo", () => {
 
 test("the right wall's baseboard mirrors the left one", () => {
   const room = crop(readPng(join(assets, "room/room.png")), 1, 1, 696, 336);
-  const tiles = readPng(join(ROOT, "assets-src/room/greendale-interior.png"));
+  const tiles = readPng(TILESET);
   const tile = flipH(crop(tiles, (26 % 11) * 24, Math.floor(26 / 11) * 24, 24, 24)); // gid 27, mirrored in the map
   const at = crop(room, 27 * 24, 10 * 24, 24, 24);
   for (let i = 0; i < 24 * 24; i++) if (tile.rgba[i * 4 + 3] === 255) assert.deepEqual([...at.rgba.subarray(i * 4, i * 4 + 4)], [...tile.rgba.subarray(i * 4, i * 4 + 4)]);

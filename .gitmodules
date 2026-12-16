@@ -1,0 +1,4 @@
+[submodule "vendor/hawkthorne-journey"]
+	path = vendor/hawkthorne-journey
+	url = https://github.com/hawkthorne/hawkthorne-journey.git
+	shallow = true

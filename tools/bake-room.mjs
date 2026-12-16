@@ -1,25 +1,23 @@
 // Bake Study Room F's static background from the game's own map.
-// Reads: assets-src/studyroom.tmx (Tiled XML, zlib+base64 layers) and assets-src/room/*.
+// Reads: the map (Tiled XML, zlib+base64 layers), its tileset and the props (see source.mjs).
 // Writes into <mod>/assets/room/: room.png (696×336) and the props, each with a 1px transparent border.
 // Node built-ins only.
 
 import { mkdirSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
+import { STUDY_ROOM, TILESET, prop } from "./source.mjs";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SRC = join(ROOT, "assets-src");
 const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne-study-room");
 const OUT = join(MOD, "assets/room");
 
-const tmx = readFileSync(join(SRC, "studyroom.tmx"), "utf8");
+const tmx = readFileSync(STUDY_ROOM, "utf8");
 const W = 29, H = 14, T = 24; // map dims (from the <map> tag)
 
 // tileset: greendale-interior.png, 264×144 = 11 cols of 24px tiles
-const tileset = readPng(join(SRC, "room/greendale-interior.png"));
+const tileset = readPng(TILESET);
 const TCOLS = Math.floor(tileset.width / T);
 
 const layerRe = /<layer[^>]*name="([^"]*)"[^>]*>[\s\S]*?<data[^>]*>([^<]*)<\/data>[\s\S]*?<\/layer>/g;
@@ -58,8 +56,8 @@ for (const { name, gids } of layers) {
 mkdirSync(OUT, { recursive: true });
 writePng(join(OUT, "room.png"), bordered(room));
 
-for (const prop of ["gazettetable", "trashcan", "couch2", "rave-lights"]) {
-  writePng(join(OUT, `${prop}.png`), bordered(readPng(join(SRC, `room/${prop}.png`))));
+for (const name of ["gazettetable", "trashcan", "couch2", "rave-lights"]) {
+  writePng(join(OUT, `${name}.png`), bordered(readPng(prop(name))));
 }
 
 // a tiny laptop prop for working characters' seats (drawn at runtime, 12×8 px)

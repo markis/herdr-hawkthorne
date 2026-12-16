@@ -3,15 +3,15 @@
 // pointing forward, and the lower shins dangle below the knee. No such pose
 // exists in the game (the player never sits), so this is pixel surgery.
 //
-// Usage: node tools/sit-poses.mjs [--preview]   (writes assets-src/sit-preview.png)
+// Usage: node tools/sit-poses.mjs [--preview]   (writes sit-preview.png)
 
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
 import { readPng, writePng, crop, blank, composite } from "./png.mjs";
+import { sheet as sheetOf } from "./source.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SRC = join(ROOT, "assets-src");
 const FRAME = 48;
 
 const CAST = [
@@ -119,7 +119,7 @@ export function sitPose(standing, facing) {
 const cellOf = (sheet, c, r) => crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME);
 
 function build(name) {
-  const sheet = readPng(join(SRC, "characters", name, "base.png"));
+  const sheet = readPng(sheetOf(name));
   const leftCell = cellOf(sheet, 1, 1);  // character_map: idle left = (1,1)
   const rightCell = cellOf(sheet, 1, 2); // idle right = (1,2)
   return {
@@ -134,13 +134,13 @@ if (process.argv[1].endsWith("sit-poses.mjs")) {
   const strip = blank(FRAME * 5 + 16, (FRAME + 4) * names.length);
   let y = 0;
   for (const name of names) {
-    const sheet = readPng(join(SRC, "characters", name, "base.png"));
+    const sheet = readPng(sheetOf(name));
     const variants = build(name);
     const row = [cellOf(sheet, 1, 1), variants.front, variants.left, variants.right, cellOf(sheet, 1, 2)];
     row.forEach((img, i) => composite(strip, img, i * (FRAME + 3), y));
     y += FRAME + 4;
   }
-  writePng(join(SRC, "sit-preview.png"), strip);
-  console.log(`wrote assets-src/sit-preview.png (${strip.width}x${strip.height}) for: ${names.join(", ")}`);
+  writePng(join(ROOT, "sit-preview.png"), strip);
+  console.log(`wrote sit-preview.png (${strip.width}x${strip.height}) for: ${names.join(", ")}`);
   console.log("columns: stand | sit-front | sit-left | sit-right | stand");
 }
