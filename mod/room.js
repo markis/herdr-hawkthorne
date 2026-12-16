@@ -61,10 +61,21 @@ export const WANDER = [
   [535, 262], [605, 262], // behind the couch
 ];
 
-/** Background props: the tile room, the trash can, and the couches. */
-export function roomBack(s) {
+// The painting on the back wall, drawn at half its size, and where to stand to
+// straighten it. That opens the secret passage, in the wall beside it.
+const PAINTING = { x: 316, y: 190, w: 78, h: 66 };
+export const PAINTING_SPOT = [335, 262];
+const PASSAGE = { x: 368, y: 192, w: 24, h: 48 };
+export const PASSAGE_SPOT = [380, 246];
+// Where the monkey's pursuer gives up, by the vent.
+export const CHASE_SPOT = [70, 312];
+
+/** Background props: the tile room, the painting, the passage if it is `open`, the trash can, and the couches. */
+export function roomBack(s, open) {
   return [
     picture(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
+    picture(`${ART}/painting-${open ? "straight" : "crooked"}.png`, PAINTING.x * 2, PAINTING.y * 2, PAINTING.w, PAINTING.h, s / 2),
+    ...(open ? [picture(`${ART}/passage.png`, PASSAGE.x, PASSAGE.y, PASSAGE.w, PASSAGE.h, s)] : []),
     picture(`${ART}/trashcan.png`, TRASHCAN.x, TRASHCAN.y, 13, 17, s),
     picture(`${ART}/couch2.png`, COUCH.x, COUCH.y, COUCH.w, COUCH.h, s),
     picture(`${ART}/couch2.png`, COUCH.x + COUCH.w, COUCH.y, COUCH.w, COUCH.h, s),
@@ -76,6 +87,10 @@ export const studyTable = (s) => [
   picture(`${ART}/table.png`, TABLE.x, TABLE.y, TABLE.w, TABLE.h, s),
   picture(`${ART}/computer.png`, COMPUTER.x, COMPUTER.y, COMPUTER.w, COMPUTER.h, s),
 ];
+
+/** A frame of the smoke that comes out of the passage, drawn at a third of its size. */
+export const smoke = (i, s) =>
+  picture(`${ART}/smoke-${i}.png`, (PASSAGE_SPOT[0] - 25) * 3, (PASSAGE_SPOT[1] - 50) * 3, 150, 150, s / 3);
 
 /** The scale that fills the pane's width with the room, capped so a table
  *  worker's "!" fits the height (snapped to a whole multiple when close and

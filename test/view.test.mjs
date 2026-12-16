@@ -2,7 +2,8 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import Hawkthorne from "../mod/main.js";
 import { HEIGHTS } from "../mod/assets/characters/data.js";
-import { BALL_SPOT, SEATS, TABLE_DEPTH, TRASHCAN } from "../mod/room.js";
+import { PLATE } from "../mod/plates.js";
+import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN } from "../mod/room.js";
 
 const TICK = 100;
 mock.timers.enable({ apis: ["Date"], now: 0 });
@@ -207,4 +208,74 @@ test("the table is drawn over those behind it and under those in front", () => {
     assert.equal(c.leg, null);
     assert.equal(order.indexOf(`u-${id}`) < table, SEATS[c.slot.i].y < TABLE_DEPTH, `${id} at ${c.at}`);
   }
+});
+
+test("the passage, its smoke and the monkey show up on the timer alone", () => {
+  const r = room({ a: "idle" });
+  const steps = new Set(), seen = new Set();
+  r.run(45 * 60_000, () => {
+    const monkey = byId(r.tree, "monkey");
+    if (monkey) steps.add(`${prop(monkey, "left")},${prop(monkey, "top")}`);
+    const away = r.char("a").phase === "away";
+    assert.equal(Boolean(byId(r.tree, "u-a")), !away, "out of sight only while inside");
+    if (away) seen.add("away");
+    for (const el of elements(r.tree)) seen.add(prop(el, "src")?.split("/").at(-1));
+  });
+  for (const what of ["painting-crooked.png", "painting-straight.png", "passage.png", "away", ...[0, 1, 2, 3, 4, 5].map((i) => `smoke-${i}.png`)]) assert.ok(seen.has(what), what);
+  assert.ok(steps.size >= 4, "seen at the vent, on the floor, before the table and on it");
+  assert.equal(byId(r.tree, "monkey"), undefined);
+});
+
+test("an agent blocked on the way to the table is named where it stands", () => {
+  const r = room({ a: "idle" });
+  r.run(20_000);
+  Object.assign(r.char("a"), { at: [560, 320], leg: null, phase: "stand", next: Date.now() + 60_000 });
+  r.show({ a: "working" });
+  r.run(1000);
+  r.show({ a: "blocked" });
+  r.run(500);
+  const c = r.char("a"), me = byId(r.tree, "u-a");
+  assert.ok(c.slot && !c.leg && c.at[0] > 300, "stopped on the way, its place kept");
+  const plate = [...elements(me)].find((el) => prop(el, "w") === PLATE.w * 2);
+  assert.ok(Math.abs(prop(plate, "left") / 2 + PLATE.w / 2) <= 1 && Math.abs(prop(plate, "top")) < 80, "right by its character");
+});
+
+test("the monkey on the table is drawn over everyone, yet covers no ! and no nameplate", () => {
+  const r = room(Object.fromEntries(SEATS.map((_, i) => [`s${i}`, "working"])));
+  r.run(30_000);
+  r.show(Object.fromEntries(SEATS.map((_, i) => [`s${i}`, "blocked"])));
+  const spots = new Set();
+  r.run(31 * 60_000, () => {
+    const monkey = byId(r.tree, "monkey");
+    if (!monkey || prop(monkey, "left") / 2 < 110) return;
+    spots.add(`${prop(monkey, "left") / 2},${prop(monkey, "top") / 2}`);
+    assert.equal([...elements(r.tree)].map((el) => prop(el, "id")).filter((id) => id === "monkey" || id?.startsWith("u-")).at(-1), "monkey");
+  });
+  assert.equal(spots.size, 1);
+  const [left, top] = [...spots][0].split(",").map(Number);
+  // its tail and spoon reach the edges of the sprite; the rest is 4 in
+  const covers = (x0, x1, y0, y1) => left + 4 < x1 && left + 20 > x0 && top < y1 && top + 24 > y0;
+  for (const { x, y, plate } of SEATS) {
+    assert.ok(!covers(x - 8, x + 8, y - BANG_TOP, y - 52), `covers the ! at ${x},${y}`);
+    assert.ok(!covers(plate[0] - PLATE.w / 2, plate[0] + PLATE.w / 2, plate[1], plate[1] + PLATE.h), `covers the plate at ${plate}`);
+  }
+});
+
+test("whoever appears while walking is drawn where they start, and sets off a tick later", () => {
+  const place = (r, id) => { const el = byId(r.tree, `u-${id}`); return el && [prop(el, "left") / 2, prop(el, "top") / 2].map(Math.round); };
+  const r = room({ a: "idle" });
+  r.run(20_000);
+  r.show({ a: "idle", b: "idle" });
+  r.redraw();
+  assert.deepEqual(place(r, "b"), [DOOR.x, DOOR.y], "comes in at the door");
+  r.run(TICK);
+  assert.deepEqual(place(r, "b"), r.char("b").leg.to.map(Math.round));
+  // and the same coming out of the secret passage
+  const c = r.char("b");
+  Object.assign(c, { at: [...PASSAGE_SPOT], leg: null, path: null, slot: null, phase: "away", next: Date.now() + 1000 });
+  r.redraw();
+  assert.equal(place(r, "b"), undefined);
+  const seen = [];
+  r.run(1500, () => { const p = place(r, "b"); if (p) seen.push(p.join()); });
+  assert.deepEqual([...new Set(seen)], [PASSAGE_SPOT.join(), PAINTING_SPOT.join()]);
 });

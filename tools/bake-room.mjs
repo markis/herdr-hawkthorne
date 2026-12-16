@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
-import { COMPUTER, STUDY_ROOM, TILESET, prop } from "./source.mjs";
+import { COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, prop } from "./source.mjs";
 
 const MOD = join(process.env.HOME, ".config/herdr-app/mods/hawkthorne");
 const OUT = join(MOD, "assets/room");
@@ -61,5 +61,26 @@ for (const name of ["table", "trashcan", "couch2", "rave-lights"]) {
 
 // the terminal in the middle of the first frame of the game's scanning animation
 writePng(join(OUT, "computer.png"), bordered(crop(readPng(COMPUTER), 26, 1, 19, 18)));
+
+const painting = readPng(PAINTING);
+writePng(join(OUT, "painting-straight.png"), bordered(crop(painting, 0, 0, 78, 66)));
+writePng(join(OUT, "painting-crooked.png"), bordered(crop(painting, 78, 0, 78, 66)));
+
+// the secret passage: the lab's doorway, and the smoke of its potions
+writePng(join(OUT, "passage.png"), bordered(crop(readPng(LAB), 48, 48, 24, 48)));
+const cloud = readPng(SMOKE);
+for (let i = 0; i < 6; i++) writePng(join(OUT, `smoke-${i}.png`), bordered(crop(cloud, i * 150, 0, 150, 150)));
+
+// the monkey, 24px square: without its spoon for the way in, waving it about,
+// and carrying it home
+const monkeys = readPng(prop("anniesboobs"));
+for (let i = 0; i < 3; i++) {
+  const cell = (row) => crop(monkeys, i * 24, row * 24, 24, 24);
+  const empty = cell(0);
+  for (let y = 14; y < 20; y++) empty.rgba.fill(0, (y * 24 + 15) * 4, (y + 1) * 24 * 4);
+  writePng(join(OUT, `monkey-empty-${i}.png`), bordered(empty));
+  writePng(join(OUT, `monkey-gloat-${i}.png`), bordered(cell(1)));
+  writePng(join(OUT, `monkey-spoon-${i}.png`), bordered(flipH(cell(0))));
+}
 
 console.log(`baked room.png ${room.width}×${room.height} (${layers.length} layers: ${layers.map((l) => l.name).join(", ")})`);

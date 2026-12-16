@@ -16,4 +16,7 @@ export const ANIMATIONS = join(GAME, "character_map.json");
 export const sheet = (name) => join(GAME, `images/characters/${name}/base.png`);
 export const character = (name) => join(GAME, `characters/${name}.json`);
 export const COMPUTER = join(GAME, "images/scanning/computer.png");
+export const PAINTING = join(GAME, "images/hiddendoor/painting.png");
+export const LAB = join(GAME, "images/tilesets/lab.png");
+export const SMOKE = join(GAME, "images/potion_cloud.png");
 export const prop = (name) => join(GAME, `images/sprites/greendale/${name}.png`);

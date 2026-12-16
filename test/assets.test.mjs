@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
 import { TILESET } from "../tools/source.mjs";
-import { SEATS, roomBack, studyTable } from "../mod/room.js";
+import { SEATS, roomBack, smoke, studyTable } from "../mod/room.js";
 import { body } from "../mod/sprites.js";
 import { poseFor } from "../mod/fsm.js";
 
@@ -50,9 +50,9 @@ test("transparent pixels beside the art carry its colour, not white or black", (
 });
 
 test("every room image the mod draws is baked from the repo", () => {
-  const drawn = [...roomBack(1), ...studyTable(1)].flatMap(sources);
+  const drawn = [...roomBack(1, false), ...roomBack(1, true), ...studyTable(1)].flatMap(sources);
   assert.ok(drawn.length > 5);
-  for (const src of [...drawn, "room/rave-lights.png"]) readPng(join(assets, src.split("/assets/").at(-1)));
+  for (const src of [...drawn, "room/rave-lights.png", ...[0, 1, 2, 3, 4, 5].flatMap((i) => sources(smoke(i, 1))), ...["empty", "gloat", "spoon"].flatMap((look) => [0, 1, 2].map((i) => `room/monkey-${look}-${i}.png`))]) readPng(join(assets, src.split("/assets/").at(-1)));
 });
 
 test("the right wall's baseboard mirrors the left one", () => {
@@ -79,8 +79,8 @@ test("the border of every image is clipped off at any scale", () => {
     assert.ok(all.length >= 10);
     for (const i of all) {
       assert.ok(i.clip, `${i.src} is clipped`);
-      assert.ok(i.left <= -1 && i.top <= -1, i.src);
-      assert.ok(i.left + i.w >= i.clip.w + 0.5 && i.top + i.h >= i.clip.h + 0.5, i.src);
+      assert.ok(i.left <= -0.5 && i.top <= -0.5, i.src);
+      assert.ok(i.left + i.w >= i.clip.w + 0.2 && i.top + i.h >= i.clip.h + 0.2, i.src);
     }
   }
 });
@@ -114,7 +114,7 @@ test("a napper is drawn lying down, with nothing above them", async () => {
 
 test("the mod draws every pose that is baked, and bakes every pose it draws", async () => {
   const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?poses");
-  const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked"];
+  const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked", "open", "close"];
   const drawn = new Set(["walk"]);
   for (const phase of phases) for (const stage of [0, 1, 2]) for (const now of [0, 650]) {
     for (const status of ["idle", "working"]) for (const i of SEATS.keys()) drawn.add(poseFor({ addr: "t1", leg: null, slot: { type: "seat", i }, made: false, phase, stage, status }, now));
