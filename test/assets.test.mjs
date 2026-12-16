@@ -9,6 +9,7 @@ import { crop, flipH, readPng } from "../tools/png.mjs";
 import { TILESET } from "../tools/source.mjs";
 import { roomBack, roomTables } from "../mod/room.js";
 import { body } from "../mod/sprites.js";
+import { poseFor } from "../mod/fsm.js";
 
 const ROOT = join(import.meta.dirname, "..");
 let assets;
@@ -109,4 +110,14 @@ test("a napper is drawn lying down, with nothing above them", async () => {
       assert.ok(img.height - 1 - top <= 27, `${name} ${c},${r} is ${img.height - 1 - top}px tall`);
     }
   }
+});
+
+test("the mod draws every pose that is baked, and bakes every pose it draws", async () => {
+  const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?poses");
+  const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked"];
+  const drawn = new Set(["walk"]);
+  for (const phase of phases) for (const stage of [0, 1, 2]) for (const now of [0, 650]) {
+    for (const status of ["idle", "working"]) drawn.add(poseFor({ addr: "t1", leg: null, slot: {}, made: false, phase, stage, status }, now));
+  }
+  for (const poses of Object.values(CHARS)) assert.deepEqual(Object.keys(poses).sort(), [...drawn].sort());
 });

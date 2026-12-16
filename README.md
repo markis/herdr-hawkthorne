@@ -38,18 +38,17 @@ whenever no live agents exist.
   commit: the sprite sheets, animations, props and `studyroom.tmx` the tools read
 - `tools/` — Node (built-ins only, no npm):
   - `extract-frames.mjs` — crops 48×48 character cells per pose and writes
-    `data.js` + `manifest.json` into the mod
+    `data.js` into the mod
   - `bake-room.mjs` — composes the room background from the tmx tile layers
     (with the back wall pushed one tile row further back) and prepares props.
     Every baked image gets a 1px transparent border that `mod/picture.js` clips
     off, so Herdr's smoothing has no neighbouring image to pick up
-  - `sit-poses.mjs`, `png.mjs` — the composed-sit experiment and the
-    dependency-free PNG codec
+  - `png.mjs`, `source.mjs` — a dependency-free PNG codec, and where the game's
+    files are
   - `make-sidebar.mjs` — builds the mod `hawkthorne-agents` by patching the
     installed Herdr's own `sheet-side`; run it again after a Herdr update. It
     stops with an error if Herdr's code no longer matches
 - `PROMPT.md` — the original build brief
-- `verify.html` — sprite-sheet verifier (open in a browser)
 
 ## Install / iterate
 

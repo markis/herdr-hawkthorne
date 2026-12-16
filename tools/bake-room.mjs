@@ -3,8 +3,7 @@
 // Writes into <mod>/assets/room/: room.png (696×336) and the props, each with a 1px transparent border.
 // Node built-ins only.
 
-import { mkdirSync } from "node:fs";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";

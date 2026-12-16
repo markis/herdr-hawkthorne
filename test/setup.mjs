@@ -4,8 +4,10 @@ import { registerHooks } from "node:module";
 const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
   "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
 
-const pose = (n, fps) => ({ both: { frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps } });
-const POSES = { idle: pose(1, 0), walk: pose(4, 6.25), climb: pose(2, 6.25), dance: pose(5, 5), acquire: pose(1, 0), throw: pose(1, 0), depressed: pose(1, 0) };
+const side = (n, fps) => ({ frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps });
+const pose = (n, fps) => ({ left: side(n, fps), right: side(n, fps) });
+const POSES = { idle: pose(1, 0), walk: pose(4, 6.25), climb: pose(2, 6.25), dance: pose(5, 5), acquire: pose(1, 0), throw: pose(1, 0), depressed: pose(1, 0),
+  dead: pose(1, 0), gazeidle: pose(1, 0), punch: pose(1, 0), kick: pose(1, 0) };
 
 // Elements record their builder calls as [name, ...args] in `.calls`.
 const GPUI = `

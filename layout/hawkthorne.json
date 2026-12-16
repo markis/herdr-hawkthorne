@@ -138,7 +138,6 @@
               "min": 160,
               "max": 640,
               "children": [
-                { "id": "study-left-margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
                 {
                   "id": "study-sheet",
                   "type": "row",

@@ -1,25 +1,24 @@
 // Study Room F geometry, slot inventory, and the layered room render.
 // The base room is the game's own 29×14-tile map (696×336 at 24px tiles);
-// props sit at the coordinates its studyroom.tmx gives, tuned for the show's
-// central-table arrangement. Z-order: background, back chairs/couches,
-// back-row characters, table, front-row characters, per-character UI.
+// the props are placed by hand. Everything here is drawn behind the characters.
 
 import { picture } from "./picture.js";
 
 const ART = "mods/hawkthorne/assets/room";
 
-export const ROOM = { w: 696, h: 336, floor: 306 };
+export const ROOM = { w: 696, h: 336 };
 // New agents appear at the room's door (drawn at x 456-480 in the map art).
 export const DOOR = { x: 468, y: 306 };
 
-// The study zone: gazette tables along the back wall. Five tables, slightly
+// The study zone: gazette tables along the back wall, slightly
 // overlapping so their surfaces read as one continuous counter (the art has a
 // few transparent edge pixels). TABLE_TOP 221 keeps their back edge just above
 // the wall-floor line (y 240). Working characters claim a table, stand
 // centered in front of it, and play the climb pose — facing the wall, arms
 // over the surface.
-export const TABLES = [{ x: 64 }, { x: 152 }, { x: 240 }, { x: 328 }];
-export const TABLE_W = 96, TABLE_H = 48, TABLE_TOP = 221;
+const TABLES = [{ x: 64 }, { x: 152 }, { x: 240 }, { x: 328 }];
+const TABLE_W = 96, TABLE_H = 48;
+export const TABLE_TOP = 221;
 
 // Where the workers stand (feet anchor): centered on each table, on the floor
 // in front of it, between the viewer and the table, facing the wall.
@@ -58,7 +57,7 @@ export function roomBack(s) {
   ];
 }
 
-/** The table layer: drawn after the table workers so they work at its edge. */
+/** The tables. */
 export function roomTables(s) {
   return TABLES.map((tb) => picture(`${ART}/gazettetable.png`, tb.x, TABLE_TOP, TABLE_W, TABLE_H, s));
 }
@@ -66,7 +65,7 @@ export function roomTables(s) {
 /** The scale that fills the pane's width with the room, capped so a table
  *  worker's "!" fits the height (snapped to a whole multiple when close and
  *  within the cap, so pixels stay square; never below 1× or above 3×). */
-export function fitScale(w, h = Infinity) {
+export function fitScale(w, h) {
   const cap = Math.min(3, Math.max(1, h / BANG_CLEARANCE));
   const s = Math.min(cap, Math.max(1, w / ROOM.w));
   const r = Math.round(s);

@@ -35,15 +35,12 @@ export default class Hawkthorne extends View {
     this.sig = "";
     this.cast = "";
     this.rave = { count: 0, until: 0 };
-    this.pw = undefined;
-    this.ph = undefined;
     this.handle = cx.focus_handle();
     if (checking()) return;
     cx.spawn(async (cx) => {
       for (;;) {
-        const c = await nextCommand();
-        const cmd = typeof c === "string" ? c : c?.command ?? c?.name;
-        if (cmd === "demo" || cmd === "hawkthorne.demo") {
+        const cmd = await nextCommand();
+        if (cmd === "demo") {
           setShared("hawkthorne.demo", shared("hawkthorne.demo") !== true);
           cx.notify();
         } else if (cmd === "focus") {
@@ -67,9 +64,8 @@ export default class Hawkthorne extends View {
    *  thrown balls and staged-activity steps. Unchanged = no redraw. */
   signature(now) {
     let s = now < this.rave.until ? "rave;" : "";
-    for (const a of this.people ?? []) {
+    for (const a of this.people) {
       const c = this.chars.get(a.address);
-      if (!c?.char) continue;
       const pose = this.pose(a, c, now);
       const k = frameAt(c.char, pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar");
@@ -153,7 +149,7 @@ export default class Hawkthorne extends View {
           .child(div().size(Math.max(4, P(5))).rounded_full().bg(t[a.status] ?? t.idle))
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
     }
-    const who = DISPLAY[c.char] ?? c.char;
+    const who = DISPLAY[c.char];
     el = el.child(div().id(`hit-${a.address}`).absolute().left(P(-24)).top(P(-48)).w(Math.max(24, P(48))).h(Math.max(24, P(48))).cursor_pointer()
       .on_mouse_down("left", stop)
       .tooltip(`${a.title ?? a.address} · ${who} · ${a.status}${a.program?.name ? ` · ${a.program.name}` : ""}`)
@@ -189,7 +185,6 @@ export default class Hawkthorne extends View {
     const front = [], laptops = [];
     for (const a of people) {
       const c = this.chars.get(a.address);
-      if (!c) continue;
       const worker = c.slot?.type === "seat" && a.status === "working";
       // depth: where they are on screen right now (mid-leg interpolates)
       let yy = c.at[1];

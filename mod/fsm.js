@@ -82,7 +82,7 @@ export function startLeg(c, to, after, now, hop = false) {
 const taken = (chars, c, type) => new Set(
   [...chars.values()].filter((o) => o !== c && o.slot?.type === type).map((o) => o.slot.i));
 
-export function claimSeat(chars, c) {
+function claimSeat(chars, c) {
   if (c.slot?.type === "seat") return SEATS[c.slot.i]; // keep the spot through a blocked spell
   const used = taken(chars, c, "seat");
   for (let i = 0; i < SEATS.length; i++) {
@@ -92,11 +92,11 @@ export function claimSeat(chars, c) {
   }
   c.slot = null; // overflow: wait on the floor, away from everyone
   const [x, y] = settled(chars, c) ? c.at : freeSpot(chars, c) ?? c.at;
-  return { x, y, stand: true };
+  return { x, y };
 }
 
 /** Status transition for one character. */
-export function transition(chars, c, status, now) {
+function transition(chars, c, status, now) {
   if (c.partner) endDuet(chars, c, now);
   if (c.slot?.type === "couch") c.slot = null; // a status change means getting up off the couch
   c.stage = 0;
@@ -105,7 +105,7 @@ export function transition(chars, c, status, now) {
   halt(c, now);
   if (status === "working") {
     const s = claimSeat(chars, c);
-    startLeg(c, [s.x, s.y], "stand", now); // no furniture yet: working characters stand at their spots
+    startLeg(c, [s.x, s.y], "stand", now);
   } else if (status === "blocked") {
     c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
     const spot = clear(chars, c, c.at) && !inBox(c.at) ? null : nearestSpot(chars, c);
@@ -136,7 +136,7 @@ const goal = (c) => (c.path?.length ? c.path.at(-1) : c.leg ? c.leg.to : c.at);
 
 /** Is there room at a spot, given where everyone else is or is heading?
  *  `slack` scales the room asked for; `where` says which place of theirs counts. */
-export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
+function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
   const [w, h] = reach(doing);
   for (const o of chars.values()) {
     if (o === c) continue;
@@ -219,7 +219,7 @@ export function speech(c, now) {
 }
 
 /** End a chat or spar on both sides. */
-export function endDuet(chars, c, now) {
+function endDuet(chars, c, now) {
   const p = c.partner && chars.get(c.partner);
   c.partner = c.say = null;
   if (c.phase === "chat" || c.phase === "spar") { c.phase = "stand"; c.next = now + 1200 + (hash(c.addr + "e") % 2500); }
@@ -248,7 +248,7 @@ const CHOICES = [
   ["mope", 6], ["wander", 19], ["stay", 12],
 ];
 
-export function idleDecision(chars, c, now) {
+function idleDecision(chars, c, now) {
   // someone parked too close since the last decision? find a roomier spot first
   if (!clear(chars, c, c.at) && WANDER.some((spot) => clear(chars, c, spot))) {
     startLeg(c, freeSpot(chars, c), "stand", now);
@@ -434,8 +434,7 @@ export function raving(r, doneCount, now) {
   return now < r.until;
 }
 
-/** The next staged moment of a staged activity, for the tick's signature. */
+/** Is the next stage of a paper throw due? For the tick's signature. */
 export function stageDue(c, now) {
-  if (c.phase === "ball" && now >= c.stageAt + stageDur(c)) return true;
-  return false;
+  return c.phase === "ball" && now >= c.stageAt + stageDur(c);
 }

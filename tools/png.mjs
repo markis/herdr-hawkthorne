@@ -1,11 +1,11 @@
-// Minimal PNG codec for the build tools: decode (8-bit, color types
-// 0/2/3/4/6, no interlace) and encode (RGBA 8-bit). Node built-ins only.
+// Minimal PNG codec for the build tools: decode (8-bit palette or RGBA, no
+// interlace, which is all the game uses) and encode (RGBA). Node built-ins only.
 
 import { inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+const BPP = { 3: 1, 6: 4 }; // bytes per pixel, by color type
 
 const crcTable = (() => {
   const t = new Int32Array(256);
@@ -39,7 +39,7 @@ function paeth(a, b, c) {
 }
 
 /** Decode a PNG into { width, height, rgba: Uint8Array } */
-export function decodePng(buf) {
+function decodePng(buf) {
   if (!buf.subarray(0, 8).equals(SIG)) throw new Error("not a PNG");
   let pos = 8, w = 0, h = 0, depth = 8, ctype = 0, interlace = 0;
   let palette = null, trns = null;
@@ -60,15 +60,11 @@ export function decodePng(buf) {
     else if (type === "IDAT") idat.push(data);
     else if (type === "IEND") break;
   }
-  if (depth !== 8 && !(depth >= 1 && depth <= 4 && ctype === 3)) {
-    throw new Error(`unsupported bit depth ${depth} (color type ${ctype})`);
-  }
-  if (interlace) throw new Error("interlaced PNG not supported");
-  const bpp = depth === 8 ? BPP[ctype] : 1; // sub-byte depths filter byte-wise
-  if (!bpp) throw new Error(`unsupported color type ${ctype}`);
+  const bpp = BPP[ctype];
+  if (depth !== 8 || interlace || !bpp) throw new Error(`unsupported PNG: bit depth ${depth}, color type ${ctype}, interlace ${interlace}`);
 
   const raw = inflateSync(Buffer.concat(idat));
-  const stride = depth === 8 ? w * bpp : Math.ceil((w * depth) / 8);
+  const stride = w * bpp;
   const px = new Uint8Array(raw.length - h); // filtered rows removed
   const prev = new Uint8Array(stride);
   let src = 0, dst = 0;
@@ -92,34 +88,17 @@ export function decodePng(buf) {
   }
 
   const rgba = new Uint8Array(w * h * 4);
-  const subIndex = (i, x) => { // palette index for sub-byte depths
-    const bit = x * depth;
-    return (px[i + (bit >> 3)] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
-  };
-  for (let i = 0, n = w * h; i < n; i++) {
-    const x = i % w, r = i * 4;
-    const o = i * bpp;
-    if (ctype === 0) {
-      rgba[r] = rgba[r + 1] = rgba[r + 2] = px[o];
-      rgba[r + 3] = 255;
-    } else if (ctype === 2) {
-      rgba.set(px.subarray(o, o + 3), r); rgba[r + 3] = 255;
-    } else if (ctype === 3) {
-      const idx = depth === 8 ? px[i] : subIndex(i - x, x);
-      rgba[r] = palette[idx * 3]; rgba[r + 1] = palette[idx * 3 + 1]; rgba[r + 2] = palette[idx * 3 + 2];
-      rgba[r + 3] = trns && idx < trns.length ? trns[idx] : 255;
-    } else if (ctype === 4) {
-      rgba[r] = rgba[r + 1] = rgba[r + 2] = px[o];
-      rgba[r + 3] = px[o + 1];
-    } else {
-      rgba.set(px.subarray(o, o + 4), r);
-    }
+  if (ctype === 6) rgba.set(px);
+  else for (let i = 0; i < w * h; i++) {
+    const idx = px[i];
+    rgba.set(palette.subarray(idx * 3, idx * 3 + 3), i * 4);
+    rgba[i * 4 + 3] = trns && idx < trns.length ? trns[idx] : 255;
   }
   return { width: w, height: h, rgba };
 }
 
 /** Encode RGBA 8-bit PNG data ({ width, height, rgba }) to a Buffer */
-export function encodePng(img) {
+function encodePng(img) {
   const { width: w, height: h, rgba } = img;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0);

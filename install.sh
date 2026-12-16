@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs the Hawkthorne mod into herdr-app: copies the mod code and theme,
 # regenerates the mod's assets (character cells, data.js, the baked room and
-# props) from the game's own files (a submodule, fetched if missing), builds the Agents list from Herdr's own sidebar, and
-# then copies the layout that uses them.
+# props) from the game's own files (a submodule, fetched if missing), builds the
+# Agents list from Herdr's own sidebar, and then copies the layout that uses them.
 set -e
 cd "$(dirname "$0")"
 
