@@ -4,6 +4,11 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
 A [herdr-app](https://herdr.dev) mod, named after the game but not the game itself.
 
+![Study Room F: agents working at the tables, one blocked under a red exclamation mark, others walking and standing around](docs/screenshot.png)
+
+*Demo mode. Artwork © [Project Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey)
+contributors, CC BY-NC.*
+
 ## What it is
 
 - **working** — the agent claims a gazette table along the back wall, stands
@@ -72,8 +77,8 @@ Runs the mod's logic under plain Node with the host modules stubbed.
 The code in this repo is under the [MIT License](LICENSE). That does not cover
 the game's art.
 
-None of that art is in this repo. It comes from the submodule, and the
-tools bake it on your machine. It is © Project Hawkthorne contributors and
-**CC BY-NC**: non-commercial use only, with credit, which also covers the baked
-files in your mods folder and any screenshots. See `mod/ATTRIBUTION.md`. The
-game's code is MIT; none of it is copied here.
+Apart from the screenshot above, none of that art is in this repo. It comes from
+the submodule, and the tools bake it on your machine. It is © Project Hawkthorne
+contributors and **CC BY-NC**: non-commercial use only, with credit. That also
+covers the baked files in your mods folder and any screenshots, including the one
+here. See `mod/ATTRIBUTION.md`. The game's code is MIT; none of it is copied here.

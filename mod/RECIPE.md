@@ -6,12 +6,14 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 
 ## What you see
 
-- **working** — walks to a free seat at the study table and sits, with a
-  pixel laptop at their spot
-- **blocked** — stands up and hops in place under a pulsing red `!`
-- **done** — a brief celebratory dance, then relaxes
-- **idle** — wanders the room, hops up onto a couch cushion to lounge, or
-  just hangs out
+- **working** — takes a free table along the back wall and works at it with its
+  back to you, with a laptop on the table
+- **blocked** — hops on the spot under a pulsing red `!`, stepping aside first
+  if it would be on top of someone
+- **done** — dances for a few seconds, after finding room if it was at a table.
+  The third agent to finish sets off a nine-second rave
+- **idle** — wanders, chats, spars, studies the wall, mopes, throws paper at the
+  trash can, or naps, on a couch if one is free
 - New agents enter through the door one at a time (if someone is in the doorway,
   they start at a free spot); agents that close leave and free their place
 - Everyone keeps their own spot: nobody stops where there is no room, though
@@ -25,12 +27,12 @@ next table that frees up.
 ## Using it
 
 The mod docks as a bottom strip in any layout (`mod.json: place "bottom"`).
-The dedicated layout is a copy of the default Herdr window — sidebar
-(`sheet-side`), tab bar (`sheet-tabs`), pane headers, the Files/Changes panel
-— with the Study Room added as a resizable strip under the terminal area.
-Open it via Settings → Layouts → **Hawkthorne**, or
+The dedicated layout, **Hawkthorne**, is a copy of the default Herdr window with
+the room as a strip under the terminals, its own colours, and each agent's
+character in the Agents list. Open it via Settings → Layouts → **Hawkthorne**, or
 `herdr-app do layout.switch '{"name":"hawkthorne"}'`.
 
+- **Drag the edge** above the strip to resize it, from 160 to 640px
 - **Click a character** to focus that agent's pane, or to peek at a helper that
   has none
 - **Hover** for the agent's title, character and status
@@ -42,8 +44,9 @@ Open it via Settings → Layouts → **Hawkthorne**, or
 
 - `main.js` — the view: live agent wiring (agents are read in `render`), the
   shared frame timer, character rendering, click/hover, pane resize
-- `room.js` — room geometry (from `studyroom.tmx`), seats/cushions/waypoint
-  slots, the layered scene (background → back seats → table → front seats)
+- `room.js` — room geometry (from `studyroom.tmx`): the tables, couches and
+  standing spots, the background and props, and the scale. Characters are drawn
+  over it from back to front, with blocked ones on top
 - `sprites.js` — stacked-frame sprite bodies (only the current frame is
   visible). Every frame change redraws the window, so the working loop runs at
   2 fps; walks and dances keep the game's speed
@@ -53,16 +56,19 @@ Open it via Settings → Layouts → **Hawkthorne**, or
   helpers that have no pane
 - `cast.js` — who plays whom: one character per agent while it is present
 - `picture.js` — draws every image, clipping off the 1px border the tools add
-- `fsm.js` — slot claims, walking legs
-  (native left/top transitions, the world-of-codecraft pattern), idle choices
+- `fsm.js` — what each character does: claiming tables and couches, walking
+  (native left/top transitions, the world-of-codecraft pattern), keeping clear
+  of each other, and picking something to do when idle
 - `demo.js` — the demo cast
-- `assets/` — extracted 48×48 character frames + manifest, the baked room,
-  props (the game's own art); see ATTRIBUTION.md for licensing (CC BY-NC 3.0)
+- `assets/` — character frames and faces, the baked room and props. Built by the
+  project's tools from the game's own art, so CC BY-NC: see ATTRIBUTION.md
+- `hawkthorne-agents`, beside this mod — Herdr's own sidebar with faces added,
+  built by the project's `tools/make-sidebar.mjs`
 
 Movement is slot choreography, not physics: native GPUI transitions carry the
 characters between named spots (feet-point anchors, per world-of-codecraft),
 one 100 ms timer runs while the window is visible and redraws only when
-something on show changes. Phase 1 findings, as recorded:
+something on show changes. Worth knowing:
 
 - Click-to-focus: `run("agent.focus", { terminal })` (per world-of-codecraft).
 - Scaling: the room scales to fill the pane's width (`fitScale`), capped so a
@@ -72,6 +78,5 @@ something on show changes. Phase 1 findings, as recorded:
   wall, never the floor (bottom-anchored).
 - Frame swapping: stacked images with `.opacity(i === k ? 1 : 0)`.
 
-Rebuild the assets from upstream with `node tools/extract-frames.mjs` and
-`node tools/bake-room.mjs` in the project repo (~/src/herdr-hawkthorne);
+To rebuild the assets, run `./install.sh` in the project's repository.
 `herdr-app check mods/hawkthorne` validates a change.
