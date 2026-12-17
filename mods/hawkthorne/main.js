@@ -371,6 +371,7 @@ export default class Hawkthorne extends View {
       .children(rave);
 
     this.people = everybody;
+    this.sig = this.signature(now); // this render has drawn it
     // the timer runs while anyone is in the room: it only redraws on a signature
     // change, and it is what makes idle decisions and chats fire on time
     this.tick(cx, this.live && !checking() && people.length > 0);
