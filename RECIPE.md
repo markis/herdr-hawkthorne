@@ -1,11 +1,13 @@
 # Hawkthorne
 
-Your Herdr window with Greendale's Study Room F along the bottom. Every live
-agent is a *Community* character in the pixel art of the fan game *Journey to
-the Center of Hawkthorne*: at the study table while it works, under a pulsing
-red **!** when it needs you, dancing when it is done, and otherwise hanging out
-on the couches. The same faces sit beside the agents in the sidebar, and the
-whole window takes its slate blue and couch orange from the room.
+Watch your AI agents work, or descend into the darkest timeline, in Greendale's
+Study Room F. Along the bottom of your Herdr window, every live agent is a
+*Community* character in the pixel art of the fan game *Journey to the Center of
+Hawkthorne*: at the study table while it works, under a pulsing red **!** when it
+needs you, dancing when it is done, and otherwise up to no good. Three that
+finish together start a rave, and one left blocked for twenty minutes turns the
+room evil. The same faces sit beside the agents in the sidebar, and the whole
+window takes its slate blue and couch orange from the room.
 
 ![Hawkthorne](preview.png)
 
