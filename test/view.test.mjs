@@ -1,9 +1,9 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import Hawkthorne from "../mod/main.js";
-import { HEIGHTS } from "../mod/assets/characters/data.js";
-import { PLATE } from "../mod/plates.js";
-import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN, WANDER } from "../mod/room.js";
+import Hawkthorne from "../mods/hawkthorne/main.js";
+import { HEIGHTS } from "../mods/hawkthorne/assets/characters/data.js";
+import { PLATE } from "../mods/hawkthorne/plates.js";
+import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN, WANDER } from "../mods/hawkthorne/room.js";
 
 const TICK = 100;
 mock.timers.enable({ apis: ["Date"], now: 0 });

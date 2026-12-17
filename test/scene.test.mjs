@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACTS, direct, start } from "../mod/acts.js";
-import { onFurniture, plan, poseFor, speech } from "../mod/fsm.js";
-import { looks } from "../mod/looks.js";
-import { CHASE_SPOT, COUCH_SPOTS, PAINTING_SPOT, PASSAGE_SPOT } from "../mod/room.js";
-import { advance, monkeyAt, newScene } from "../mod/scene.js";
+import { ACTS, direct, start } from "../mods/hawkthorne/acts.js";
+import { onFurniture, plan, poseFor, speech } from "../mods/hawkthorne/fsm.js";
+import { looks } from "../mods/hawkthorne/looks.js";
+import { CHASE_SPOT, COUCH_SPOTS, PAINTING_SPOT, PASSAGE_SPOT } from "../mods/hawkthorne/room.js";
+import { advance, monkeyAt, newScene } from "../mods/hawkthorne/scene.js";
 
 const TICK = 100, MINUTE = 60_000;
 const CAST = ["troy", "abed", "dean", "leonard", "chang", "jeff"];

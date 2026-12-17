@@ -27,3 +27,11 @@ mkdir -p .herdr-types
 cp ~/.config/herdr-app/herdr.d.ts ~/.config/herdr-app/gpui-kit.d.ts .herdr-types/
 tsc -p tsconfig.herdr.json
 """
+
+[tasks.copy-herdr-mods]
+description = "Copy the installed, patched Herdr mods into mods/, after a Herdr update and ./install.sh"
+run = """
+for mod in hawkthorne-agents hawkthorne-tabs; do
+  rsync -a --delete --exclude '*.d.ts' --exclude jsconfig.json --exclude faces.js ~/.config/herdr-app/mods/$mod/ mods/$mod/
+done
+"""

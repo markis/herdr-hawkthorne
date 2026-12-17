@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROOM, SEATS, fitScale, closeScale } from "../mod/room.js";
+import { ROOM, SEATS, fitScale, closeScale } from "../mods/hawkthorne/room.js";
 
 const BANG = 78; // design px from the feet to the top of the "!" bob
 

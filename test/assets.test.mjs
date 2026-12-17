@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
 import { TILESET } from "../tools/source.mjs";
-import { PROPS, SEATS, couches, propAt, roomBack, smoke, studyTable, trashcan } from "../mod/room.js";
-import { body } from "../mod/sprites.js";
-import { poseFor } from "../mod/fsm.js";
+import { PROPS, SEATS, couches, propAt, roomBack, smoke, studyTable, trashcan } from "../mods/hawkthorne/room.js";
+import { body } from "../mods/hawkthorne/sprites.js";
+import { poseFor } from "../mods/hawkthorne/fsm.js";
 
 const ROOT = join(import.meta.dirname, "..");
 let assets;
@@ -125,7 +125,7 @@ test("the mod draws every pose that is baked, and bakes every pose it draws", as
   const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?poses");
   const phases = ["stand", "dance", "chat", "spar", "nap", "board", "mope", "ball", "blocked"];
   // the poses in the acts' scripts
-  const drawn = new Set(["walk", ...readFileSync(join(ROOT, "mod/acts.js"), "utf8").matchAll(/(?:pose|gait): "(\w+)"|(?<=\[)"(interact|punch)"/g).map((m) => m[1] ?? m[2])]);
+  const drawn = new Set(["walk", ...readFileSync(join(ROOT, "mods/hawkthorne/acts.js"), "utf8").matchAll(/(?:pose|gait): "(\w+)"|(?<=\[)"(interact|punch)"/g).map((m) => m[1] ?? m[2])]);
   for (const phase of phases) for (const stage of [0, 1, 2]) for (const now of [0, 650]) {
     for (const status of ["idle", "working"]) for (const i of SEATS.keys()) drawn.add(poseFor({ addr: "t1", leg: null, slot: { type: "seat", i }, made: false, phase, stage, status }, now));
   }
@@ -134,7 +134,7 @@ test("the mod draws every pose that is baked, and bakes every pose it draws", as
 
 test("every outfit of the Dean's is baked", async () => {
   const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?dean");
-  const outfits = /OUTFITS = \[(.*?)\]/.exec(readFileSync(join(ROOT, "mod/acts.js"), "utf8"))[1].match(/\w+/g);
+  const outfits = /OUTFITS = \[(.*?)\]/.exec(readFileSync(join(ROOT, "mods/hawkthorne/acts.js"), "utf8"))[1].match(/\w+/g);
   assert.equal(outfits.length, 7);
   for (const name of outfits) assert.ok(CHARS[`dean-${name}`], name);
 });

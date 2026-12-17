@@ -2,17 +2,19 @@
 
 Your live Herdr agents as *Community* characters in the pixel-art style of
 *Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
-A [herdr-app](https://herdr.dev) mod, named after the game but not the game itself.
+A [herdr-app](https://herdr.dev) mod, named after the game but not the game
+itself.
 
 ![Study Room F: Jeff stands at the study table under a red exclamation mark, with Abed and Shirley beside him. Troy has straightened the crooked painting, which opened the secret passage, and Britta, Annie and Pierce are by the couches](docs/screenshot.png)
 
-*Demo mode. Artwork © [Project Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey)
-contributors, CC BY-NC.*
+*Demo mode. Artwork © [Project
+Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey) contributors, CC
+BY-NC.*
 
 ## What it is
 
-- **working** — the agent takes one of six places around the study table and works
-  at it, reaching over it or with its back to you
+- **working** — the agent takes one of six places around the study table and
+  works at it, reaching over it or with its back to you
 - **blocked** — stands up and hops with a pulsing red `!`
 - **done** — walks to a clear spot and celebrates with a dance; three or more
   done at once triggers a rave
@@ -35,11 +37,12 @@ Every few minutes the idle ones put on a little scene, one at a time:
 - Troy and Abed do their handshake, the Dean makes an entrance in yet another
   outfit, Leonard is told to shut up, or Chang lurks behind the couch
 
-All through December the study group wears Christmas outfits, and there is a tree
-by the bookshelf and a poinsettia over the door.
+All through December the study group wears Christmas outfits, and there is a
+tree by the bookshelf and a poinsettia over the door.
 
-An agent that has been blocked for twenty minutes brings on the darkest timeline:
-the room goes dark around it and idle characters turn evil, until you see to it.
+An agent that has been blocked for twenty minutes brings on the darkest
+timeline: the room goes dark around it and idle characters turn evil, until you
+see to it.
 
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do
@@ -47,33 +50,43 @@ hawkthorne.demo` toggles demo mode, which also runs on its own
 whenever no live agents exist.
 
 In the Hawkthorne layout, Settings → Look → **Study Room** moves the room: below
-the terminals, above them, or into the sidebar. There it is a close-up that moves
-to whoever matters most: blocked agents first, then celebrations, then the
+the terminals, above them, or into the sidebar. There it is a close-up that
+moves to whoever matters most: blocked agents first, then celebrations, then the
 workers.
 
 ## Repo layout
 
-- `mod/` — the mod's source (JS, mod.json, RECIPE.md, ATTRIBUTION.md);
-  `install.sh` syncs it into `~/.config/herdr-app/mods/hawkthorne/`
-- `layout/hawkthorne.json` — the optional layout: the default
-  Herdr window (sidebar + tab bar) with the Study Room as a strip below or above
-  the terminals, or as a close-up in the sidebar
-- `theme/hawkthorne.json` — the layout's colours, taken from the room art
-- `window/faces.js` — puts each agent's character in the Agents list
-- `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to one
-  commit: the sprite sheets, animations, props and `studyroom.tmx` the tools read
+The folders are laid out like `~/.config/herdr-app`, as Herdr wants for a layout
+to share. [RECIPE.md](RECIPE.md) describes the layout so that an agent can build
+it from scratch, and `preview.png` shows it.
+
+- `mods/hawkthorne/` — the Study Room: the mod's source, which `install.sh`
+  syncs into `~/.config/herdr-app/mods/hawkthorne/`
+- `layouts/hawkthorne.json` — the layout: the default Herdr window (sidebar +
+  tab bar) with the Study Room as a strip below or above the terminals, or as a
+  close-up in the sidebar
+- `themes/hawkthorne.json` — the layout's colours, taken from the room art
+- `mods/hawkthorne-agents/` and `mods/hawkthorne-tabs/` — lightly patched copies
+  of Herdr's own sidebar and tab bar, for those who copy the folders by hand.
+  Only `faces.js`, which puts each agent's character in the Agents list, is ours
+- `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to
+  one commit: the sprite sheets, animations, props and `studyroom.tmx` the tools
+  read
 - `tools/` — Node (built-ins only, no npm):
+  - `build-art.sh` — fetches the game if it is missing, and runs the next two
   - `extract-frames.mjs` — crops 48×48 character cells per pose and writes
     `data.js` into the mod
   - `bake-room.mjs` — composes the room background from the tmx tile layers
     (with the back wall pushed one tile row further back) and prepares props.
-    Every baked image gets a 1px transparent border that `mod/picture.js` clips
-    off, so Herdr's smoothing has no neighbouring image to pick up
+    Every baked image gets a 1px transparent border that the mod's `picture.js`
+    clips off, so Herdr's smoothing has no neighbouring image to pick up
   - `png.mjs`, `source.mjs` — a dependency-free PNG codec, and where the game's
     files are
-  - `patch-herdr.mjs` — builds the mods `hawkthorne-agents` and `hawkthorne-tabs`
-    by patching the installed Herdr's own; run it again after a Herdr update. It
-    stops with an error, changing nothing, if Herdr's code no longer matches
+  - `patch-herdr.mjs` — builds the mods `hawkthorne-agents` and
+    `hawkthorne-tabs` by patching the installed Herdr's own; run it again after
+    a Herdr update. It stops with an error, changing nothing, if Herdr's code no
+    longer matches. `install.sh` runs it; `mise run copy-herdr-mods` then
+    updates the copies in `mods/`
 
 ## Install / iterate
 
@@ -90,7 +103,7 @@ you add it to.
 
 herdr-app hot-reloads the mod on every file save, so editing files directly
 in `~/.config/herdr-app/mods/hawkthorne/` gives instant feedback;
-copy changes back into `mod/` to commit them.
+copy changes back into `mods/hawkthorne/` to commit them.
 
 ## Test
 
@@ -114,11 +127,11 @@ mise x -- hk check --all              # lint everything
 mise x -- hk fix --all                # apply the fixes the linters can make
 ```
 
-`--legacy` installs a hook script, which every Git runs. Git before 2.54, such as
-Apple's, silently skips the newer kind.
+`--legacy` installs a hook script, which every Git runs. Git before 2.54, such
+as Apple's, silently skips the newer kind.
 
-GitHub Actions runs the same linters, and the tests, on every push and pull request
-to `main`.
+GitHub Actions runs the same linters, and the tests, on every push and pull
+request to `main`.
 
 ### Types
 
@@ -136,10 +149,12 @@ mise run typecheck-herdr
 ## Licensing
 
 The code in this repo is under the [MIT License](LICENSE). That does not cover
-the game's art.
+the game's art, or `mods/hawkthorne-agents` and `mods/hawkthorne-tabs` apart
+from `faces.js`: those are copies of Herdr's own mods, and remain Herdr's.
 
-Apart from the screenshot above, none of that art is in this repo. It comes from
-the submodule, and the tools bake it on your machine. It is © Project Hawkthorne
-contributors and **CC BY-NC**: non-commercial use only, with credit. That also
-covers the baked files in your mods folder and any screenshots, including the one
-here. See `mod/ATTRIBUTION.md`. The game's code is MIT; none of it is copied here.
+Apart from the screenshot above and `preview.png`, none of that art is in this
+repo. It comes from the submodule, and the tools bake it on your machine. It is
+© Project Hawkthorne contributors and **CC BY-NC**: non-commercial use only,
+with credit. That also covers the baked files in your mods folder and any
+screenshots, including those here. See `mods/hawkthorne/ATTRIBUTION.md`. The
+game's code is MIT; none of it is copied here.

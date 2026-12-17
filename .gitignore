@@ -1,3 +1,8 @@
 .DS_Store
 node_modules/
 .herdr-types/
+
+# the game's art, and what Herdr writes into a mod
+/mods/hawkthorne/assets/
+/mods/**/*.d.ts
+/mods/**/jsconfig.json

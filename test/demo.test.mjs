@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignCast } from "../mod/cast.js";
-import { demoAgents } from "../mod/demo.js";
-import { newChar } from "../mod/fsm.js";
+import { assignCast } from "../mods/hawkthorne/cast.js";
+import { demoAgents } from "../mods/hawkthorne/demo.js";
+import { newChar } from "../mods/hawkthorne/fsm.js";
 
 const STUDY_GROUP = ["abed", "annie", "britta", "jeff", "pierce", "shirley", "troy"];
 
