@@ -1,6 +1,5 @@
 {
-  "place": "bottom",
-  "size": 280,
+  "place": "none",
   "focusable": true,
   "title": "Hawkthorne",
   "palette": [

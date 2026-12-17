@@ -23,3 +23,4 @@ cp layout/hawkthorne.json "$LAYOUTS/"
 
 for mod in "$MOD" "$MOD-agents" "$MOD-tabs"; do herdr-app check "$mod"; done
 echo "installed: $MOD"
+echo "open it with: herdr-app do layout.switch '{\"name\":\"hawkthorne\"}'"
