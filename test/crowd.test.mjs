@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newChar, plan } from "../mod/fsm.js";
-import { DOOR, ROOM, SEATS } from "../mod/room.js";
+import { CUSHIONS, DOOR, ROOM, SEATS } from "../mod/room.js";
 
 const TICK = 100;
 const agents = (n, status, seed = 0) => Array.from({ length: n }, (_, i) => ({ address: `s${seed}t${i * 3}`, status }));
@@ -90,6 +90,21 @@ test("sparring and chatting partners stand face to face, clear of the doorway", 
     }
   }
   assert.ok(duets > 100);
+});
+
+test("nobody sleeps on the floor: naps are on the couches, one to a cushion", () => {
+  let naps = 0;
+  for (const n of [4, 13]) {
+    const chars = new Map(), list = agents(n, "idle");
+    for (let t = 0; t < 60 * 60_000; t += TICK) {
+      plan(chars, list, t);
+      const asleep = [...chars.values()].filter((c) => c.phase === "nap");
+      naps += asleep.length;
+      for (const c of asleep) assert.ok(CUSHIONS.some((s) => s.x === c.at[0] && s.y === c.at[1]), `${c.addr} sleeps at ${c.at}`);
+      assert.equal(new Set(asleep.map((c) => c.at[0])).size, asleep.length, "a cushion each");
+    }
+  }
+  assert.ok(naps > 1000);
 });
 
 test("a napper gets off the couch on waking", () => {
