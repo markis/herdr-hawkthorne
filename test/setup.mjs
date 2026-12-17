@@ -8,7 +8,8 @@ const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
   "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
 
 const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...CAST.slice(0, 7).map(([k]) => `${k}-christmas`),
-  ...["bee", "conductor", "devil", "construction", "mardigras", "cowboy"].map((k) => `dean-${k}`)];
+  ...["bee", "conductor", "devil", "construction", "mardigras", "cowboy"].map((k) => `dean-${k}`),
+  ...["jeff", "britta", "abed", "troy", "shirley", "chang"].map((k) => `${k}-evil`)];
 
 const side = (n, fps) => ({ frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps });
 const pose = (n, fps) => ({ left: side(n, fps), right: side(n, fps) });

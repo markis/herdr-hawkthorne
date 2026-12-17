@@ -80,7 +80,7 @@ declare module "gpui-kit" {
 }
 
 declare module "herdr" {
-  export interface AgentInfo { address: string; status: Status; title: string; program: { name: string } }
+  export interface AgentInfo { address: string; status: Status; since: number | null; title: string; program: { name: string } }
   export function agents(): AgentInfo[];
   export function terminals(): Record<string, unknown>[];
   export function theme(): Record<string, string>;

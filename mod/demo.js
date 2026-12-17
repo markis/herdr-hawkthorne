@@ -11,9 +11,12 @@ const STATUS = ["working", "blocked", "done", "idle", "idle", "idle"];
 
 /** @type {(now: number) => Person[]} */
 export function demoAgents(now) {
+  // now and then whoever is blocked has been so for too long, to show the darkest timeline
+  const since = Math.floor(now / 13000) % 12 ? now : now - 30 * 60_000;
   return TITLES.map((title, i) => ({
     address: `demo-a${i + 1}`,
     status: STATUS[Math.floor(now / 13000 + i * 1.37) % STATUS.length],
+    since,
     title,
     program: { name: PROGRAMS[i] },
     plays: STUDY_GROUP[i],

@@ -38,6 +38,8 @@ const COSTUMES = {
     jeff: "planet", britta: "brittabot", abed: "elf", troy: "christmas_tree", annie: "santa", shirley: "planetchristmas",
     pierce: "planet_christmas",
   },
+  // for the darkest timeline
+  evil: { jeff: "darkest", britta: "dark", abed: "evil", troy: "evil", shirley: "dark", chang: "evil" },
   // the rest of the Dean's wardrobe (see OUTFITS in mod/acts.js)
   bee: { dean: "bee" }, conductor: { dean: "conductor" }, devil: { dean: "devil" }, construction: { dean: "construction" },
   mardigras: { dean: "mardigras" }, cowboy: { dean: "cowboy" },
@@ -115,6 +117,8 @@ let total = 0;
 
 for (const { key, name, costume } of SHEETS) {
   const sheet = readPng(sheetOf(name, costume));
+  // the evil lie under signs and ghosts, so they nap in their own clothes
+  const napping = key.endsWith("-evil") ? readPng(sheetOf(name)) : sheet;
   const { animations = {} } = /** @type {{ animations?: Record<string, Animation> }} */ (JSON.parse(readFileSync(character(name), "utf8")));
   const entries = /** @type {[Pose, string][]} */ (Object.entries(POSES)).map(([pose, theirs]) => /** @type {const} */ ([pose, anim(animations[theirs] ?? map[theirs])]));
   const poses = /** @type {Record<Pose, Record<Dir, Frames>>} */ (Object.fromEntries(entries));
@@ -129,7 +133,7 @@ for (const { key, name, costume } of SHEETS) {
         if (seen.has(at)) continue;
         seen.add(at);
         if (c < 1 || c > 12 || r < 1 || r > 16) throw new Error(`${name}: cell ${c},${r} out of bounds`);
-        const cell = crop(sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME);
+        const cell = crop(pose === "dead" ? napping : sheet, (c - 1) * FRAME, (r - 1) * FRAME, FRAME, FRAME);
         cell.rgba.fill(0, 0, (CLEAR_ROWS[name]?.[pose] ?? 0) * FRAME * 4);
         writePng(join(OUT, key, `${at}.png`), bordered(cell));
       }

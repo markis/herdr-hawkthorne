@@ -17,6 +17,8 @@ type Phase = "stand" | "to" | "blocked" | "dance" | "chat" | "spar" | "nap" | "b
 interface Person {
   address: string;
   status: Status;
+  /** When its status last changed, if Herdr knows. */
+  since?: number | null;
   title?: string;
   program?: { name: string };
   /** It has no pane. */

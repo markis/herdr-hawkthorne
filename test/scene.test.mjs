@@ -240,15 +240,15 @@ test("passage: about half come back changed, for a few minutes, through any chan
     r.run(20_000 + i * i * 300);
     assert.ok(r.run(60_000, () => start("passage", { chars: r.chars, scene: r.scene, now: r.now, demo: false }) && "stop"));
     const [c] = players(r);
-    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now), c.char); return !c.act && "stop"; });
-    if (looks(c, r.now) === c.char) continue;
+    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now, false), c.char); return !c.act && "stop"; });
+    if (looks(c, r.now, false) === c.char) continue;
     changed++;
-    assert.equal(looks(c, r.now), `${c.char}-potion`);
+    assert.equal(looks(c, r.now, false), `${c.char}-potion`);
     r.list.find((a) => a.address === c.addr).status = "working";
     r.run(2 * MINUTE);
-    assert.equal(looks(c, r.now), `${c.char}-potion`);
+    assert.equal(looks(c, r.now, false), `${c.char}-potion`);
     r.run(2 * MINUTE);
-    assert.equal(looks(c, r.now), c.char, "it wears off");
+    assert.equal(looks(c, r.now, false), c.char, "it wears off");
   }
   assert.ok(changed >= 10 && changed <= 30, `${changed} of 40`);
 });
@@ -259,11 +259,11 @@ test("dean: a new outfit for every entrance, put on out of sight, until he has w
   r.scene.actAt = Infinity; // only the entrances started here
   for (let i = 0; i < 8; i++) {
     assert.ok(r.run(10 * MINUTE, () => start("dean", { chars: r.chars, scene: r.scene, now: r.now, demo: false }) && "stop"));
-    const [c] = players(r), before = looks(c, r.now);
-    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now), before); return !c.act && "stop"; });
-    worn.push(looks(c, r.now));
+    const [c] = players(r), before = looks(c, r.now, false);
+    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now, false), before); return !c.act && "stop"; });
+    worn.push(looks(c, r.now, false));
     r.run(4 * MINUTE);
-    assert.equal(looks(c, r.now), "dean", "it comes off");
+    assert.equal(looks(c, r.now, false), "dean", "it comes off");
   }
   assert.equal(new Set(worn.slice(0, 7)).size, 7, worn.join());
   assert.ok(!worn.includes("dean"));
