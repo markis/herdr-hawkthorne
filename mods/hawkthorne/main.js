@@ -149,7 +149,7 @@ export default class Hawkthorne extends View {
   publish(cx) {
     /** @type {Record<string, string>} */
     const cast = {};
-    for (const [addr, c] of this.chars) cast[addr] = c.char;
+    for (const [addr, c] of this.chars) if (!c.leaving) cast[addr] = c.char;
     const key = JSON.stringify(cast);
     if (key === this.cast || checking()) return;
     this.cast = key;
@@ -223,6 +223,7 @@ export default class Hawkthorne extends View {
           .child(div().size(Math.max(4, P(5))).rounded_full().bg(t[a.status] ?? t.idle))
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
     }
+    if (c.leaving) return el; // no pane left to focus
     const who = DISPLAY[c.char];
     el = el.child(div().id(`hit-${a.address}`).absolute().left(P(-24)).top(P(-48)).w(Math.max(24, P(48))).h(Math.max(24, P(48))).cursor_pointer()
       .on_mouse_down("left", stop)
@@ -274,6 +275,9 @@ export default class Hawkthorne extends View {
 
     this.darkest = isDarkest(people, now);
     advance(this.scene, now, demo);
+    // only a closed agent walks out; switching the demo changes the whole cast at once
+    const here = new Set(people.map((a) => a.address)), open = new Set(live.map((a) => a.address));
+    for (const a of this.people) if (!here.has(a.address) && (a.demo || open.has(a.address))) this.chars.delete(a.address);
     plan(this.chars, people, now);
     assignCast(this.chars, people, demo ? {} : /** @type {Record<string, string> | null} */ (shared("hawkthorne.cast")) ?? {});
     direct(this.chars, this.scene, now);
@@ -298,13 +302,16 @@ export default class Hawkthorne extends View {
     const shown = !this.follows && h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
+    /** @type {Person[]} */
+    const leavers = [...this.chars.values()].filter((c) => c.leaving).map((c) => ({ address: c.addr, status: "idle" }));
+    const everybody = [...people, ...leavers];
     /** @type {Set<string>} */
     const drawn = new Set();
     this.waiting = false;
     /** @type {(pictures: NativeElement[], yy: number) => { el: NativeElement, rank: number, yy: number }} */
     const prop = (pictures, yy) => ({ el: div().absolute().left(0).top(0).children(pictures), rank: 0, yy });
     const front = [prop(studyTable(s), TABLE_DEPTH), prop(trashcan(s), CAN_DEPTH), prop(couches(s), COUCH_DEPTH)];
-    for (const a of people) {
+    for (const a of everybody) {
       const c = /** @type {Character} */ (this.chars.get(a.address));
       if (c.hidden) continue;
       drawn.add(a.address);
@@ -369,7 +376,7 @@ export default class Hawkthorne extends View {
       .children(thrown)
       .children(rave);
 
-    this.people = people;
+    this.people = everybody;
     // the timer runs while anyone is in the room: it only redraws on a signature
     // change, and it is what makes idle decisions and chats fire on time
     this.tick(cx, this.live && !checking() && people.length > 0);

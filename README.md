@@ -22,6 +22,8 @@ BY-NC.*
   the wall fixtures, mopes, plays trashketball at the trash can, or naps on
   the couch
 
+When an agent is closed, its character walks out of the door.
+
 Every few minutes the idle ones put on a little scene, one at a time:
 
 - someone straightens the crooked painting, which opens a secret passage, as in

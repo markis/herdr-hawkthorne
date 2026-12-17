@@ -1,5 +1,5 @@
 // Who plays whom: each agent's character, kept on its record as c.char for as
-// long as the agent is present.
+// long as the agent is present. On its way out, its character is free again.
 
 import { CAST } from "./assets/characters/data.js";
 import { hash } from "./fsm.js";
@@ -10,7 +10,7 @@ import { hash } from "./fsm.js";
 export function assignCast(chars, people = [], before = {}) {
   for (const { address, plays } of people) if (plays) /** @type {Character} */ (chars.get(address)).char ??= plays;
   const all = [...chars.values()];
-  const used = new Set(all.map((c) => c.char));
+  const used = new Set(all.filter((c) => !c.leaving).map((c) => c.char));
   for (const c of all) {
     const part = before[c.addr];
     if (c.char || used.has(part) || !CAST.some(([name]) => name === part)) continue;
