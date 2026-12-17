@@ -412,3 +412,39 @@ test("nobody stands in the way of the tree for good", () => {
   const spots = WANDER.filter(([, y]) => y < 280).map(([x]) => x);
   assert.ok(spots.every((x) => Math.abs(x - 570) >= 30), spots.join());
 });
+
+test("a closed agent is drawn all the way to the door on the timer alone, with nothing to click", () => {
+  const r = room({ a: "working", b: "working" });
+  r.run(15_000);
+  r.show({ b: "working" });
+  const seen = new Set();
+  r.run(30_000, () => {
+    const el = byId(r.tree, "u-a");
+    if (el) seen.add([prop(el, "left") / 2, prop(el, "top") / 2].map(Math.round).join());
+    assert.ok(!byId(r.tree, "hit-a"), "its pane is gone");
+  });
+  assert.equal([...seen].at(-1), [DOOR.x, 250].join());
+  assert.ok(!byId(r.tree, "u-a") && !r.char("a"));
+});
+
+test("the last agent to close walks out while the demo takes over", () => {
+  const r = room({ a: "idle" });
+  r.run(15_000);
+  r.show({});
+  r.run(TICK);
+  assert.ok(r.char("a")?.leaving && byId(r.tree, "u-a"));
+  assert.ok(r.char("demo-a1"));
+  r.run(30_000);
+  assert.ok(!r.char("a"));
+});
+
+test("switching the demo on or off changes the whole cast at once", () => {
+  const r = room({ a: "idle" });
+  r.run(15_000);
+  globalThis.herdr.shared = { "hawkthorne.demo": true };
+  r.redraw();
+  assert.ok(!r.char("a") && r.char("demo-a1"));
+  globalThis.herdr.shared = {};
+  r.redraw();
+  assert.deepEqual([...r.view.chars.keys()], ["a"]);
+});

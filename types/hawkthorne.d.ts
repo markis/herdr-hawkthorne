@@ -68,6 +68,8 @@ interface Character {
   /** The phase that starts when its walk is over. */
   after: Phase;
   status: Status | null;
+  /** Its agent is closed, and it is on its way out of the door. */
+  leaving: boolean;
   /** Counts its decisions, so that they differ. */
   mood: number;
   /** When the phase is over. */

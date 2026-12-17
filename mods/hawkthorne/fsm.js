@@ -66,7 +66,7 @@ export function newChar(addr, now) {
     at: [DOOR.x, DOOR.y], dir: "left", leg: null, path: null, slot: null,
     after: "stand", phase: "stand", status: null, mood: 0,
     next: now + 600 + (hash(addr) % 2400), doneAt: 0,
-    partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, costume: null,
+    leaving: false, partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, costume: null,
     act: null, script: null, spots: null, pose: "idle", gait: null, hurry: false, hidden: false, peek: 0, prop: null, end: null,
   };
 }
@@ -88,6 +88,9 @@ const inDoorway = (p, within = 15) => dist(p, [DOOR.x, DOOR.y]) <= within;
 
 /** @type {(p: Point) => boolean} */
 const inWall = (p) => p[1] < 256; // on the way in or out of a door
+
+/** @type {Point} */
+const EXIT = [DOOR.x, 250]; // through the door
 
 /** Stop a walk in progress where the character is.
  *  @type {(c: Character, now: number) => void} */
@@ -140,9 +143,9 @@ function claimSeat(chars, c) {
   return { x, y };
 }
 
-/** Status transition for one character.
- *  @type {(chars: Characters, c: Character, status: Status, now: number) => void} */
-function transition(chars, c, status, now) {
+/** Break off whatever a character is doing, where it is.
+ *  @type {(chars: Characters, c: Character, now: number) => void} */
+function interrupt(chars, c, now) {
   if (c.partner) endDuet(chars, c, now);
   if (c.slot?.type === "couch") c.slot = null; // a status change means getting up off the couch
   c.stage = 0;
@@ -151,6 +154,20 @@ function transition(chars, c, status, now) {
   c.script = c.act = c.spots = null;
   offStage(c);
   halt(c, now);
+}
+
+/** Send a character whose agent is closed out of the door.
+ *  @type {(chars: Characters, c: Character, now: number) => void} */
+function leave(chars, c, now) {
+  interrupt(chars, c, now);
+  Object.assign(c, { leaving: true, slot: null, status: null });
+  startLeg(c, EXIT, "stand", now);
+}
+
+/** Status transition for one character.
+ *  @type {(chars: Characters, c: Character, status: Status, now: number) => void} */
+function transition(chars, c, status, now) {
+  interrupt(chars, c, now);
   if (status === "working") {
     const s = claimSeat(chars, c);
     startLeg(c, [s.x, s.y], "stand", now);
@@ -450,11 +467,29 @@ function nextStep(c, now) {
   if (say) c.say = { text: say, t0: now, t1: c.next };
 }
 
-/** Advance every character's plan against the live agent list.
+/** Ends a leg that is over and sets off on the next one. Was it the last?
+ *  @type {(c: Character, now: number) => boolean} */
+function arrived(c, now) {
+  if (!c.leg || now < c.leg.t1) return false;
+  c.at = [...c.leg.to];
+  c.leg = null;
+  const next = c.path?.shift();
+  if (!next) return true;
+  c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + legTime(c.at, next, c.hurry), hop: false };
+  c.dir = next[0] >= c.at[0] ? "right" : "left";
+  return false;
+}
+
+/** Advance every character's plan against the live agent list. Whoever is no
+ *  longer on it walks out of the door, and is gone once through.
  *  @type {(chars: Characters, list: Person[], now: number) => void} */
 export function plan(chars, list, now) {
   const alive = new Set(list.map((a) => a.address));
-  for (const addr of chars.keys()) if (!alive.has(addr)) chars.delete(addr);
+  for (const [addr, c] of chars) {
+    if (alive.has(addr)) c.leaving = false;
+    else if (c.leaving ? arrived(c, now) : c.hidden) chars.delete(addr);
+    else if (!c.leaving) leave(chars, c, now);
+  }
   for (const a of list) {
     let c = chars.get(a.address);
     if (!c) {
@@ -464,14 +499,7 @@ export function plan(chars, list, now) {
     }
     if (c.costume && now >= c.costume.until) c.costume = null;
     if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
-    if (c.leg && now >= c.leg.t1) {
-      c.at = [...c.leg.to];
-      c.leg = null;
-      const next = c.path?.shift();
-      if (next) { // continuing a routed walk
-        c.leg = { from: [...c.at], to: [...next], t0: now, t1: now + legTime(c.at, next, c.hurry), hop: false };
-        c.dir = next[0] >= c.at[0] ? "right" : "left";
-      } else {
+    if (arrived(c, now)) {
       c.phase = c.after;
       if (c.slot?.type === "seat") c.dir = SEATS[c.slot.i].dir;
       switch (c.phase) {
@@ -498,7 +526,6 @@ export function plan(chars, list, now) {
           break;
         default:
           c.next = now + 4000;
-      }
       }
     }
     // trashketball staging
