@@ -109,7 +109,9 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
 - **Drag the edge** of the room to resize it, from 160 to 640px.
 - **Settings > Look > Study Room** moves the room: *Bottom*, *Top*, or
   *Sidebar*. In the sidebar you always see the whole room, in a panel 130px tall
-  (110 to 336). Drag the sidebar's edge to scale it.
+  (110 to 336). Drag the sidebar's edge to scale it. There are no nameplates or
+  spoken lines there: blocked agents have the `!`, at least 12×14px, and done
+  ones a green dot, at least 6px.
 - **D**, with the room focused, or *Hawkthorne: toggle demo mode* in the command
   palette, shows seven made-up agents going through every state. Acts then come
   every few seconds. The demo also runs whenever there are no live agents.

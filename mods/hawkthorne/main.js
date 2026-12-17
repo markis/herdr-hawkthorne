@@ -183,7 +183,12 @@ export default class Hawkthorne extends View {
     if (c.prop?.held) el = el.child(propAt(c.prop.name, c.prop.held, s));
 
     if (a.status === "blocked" && !this.behind(c)) el = el.child(this.bang(t, s));
-    const said = speech(c, now);
+    if (this.whole && a.status === "done") {
+      const dot = Math.max(6, P(5));
+      el = el.child(div().id(`done-${a.address}`).absolute().left(-dot / 2).top(P(-HEIGHTS[looks(c, now, this.darkest)]) - 2 - dot).size(dot).rounded_full().bg(t.done));
+    }
+    const line = speech(c, now);
+    const said = line && this.whole ? "dots" : line; // a line would cover the others in a small room
     if (said) {
       const rows = said === "dots" ? [] : said.split("\n");
       const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
@@ -213,8 +218,8 @@ export default class Hawkthorne extends View {
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
     }
     if (c.leaving) return el; // no pane left to focus
-    const who = DISPLAY[c.char];
-    el = el.child(div().id(`hit-${a.address}`).absolute().left(P(-24)).top(P(-48)).w(Math.max(24, P(48))).h(Math.max(24, P(48))).cursor_pointer()
+    const who = DISPLAY[c.char], reach = Math.max(24, P(48));
+    el = el.child(div().id(`hit-${a.address}`).absolute().left(-reach / 2).top(-reach).w(reach).h(reach).cursor_pointer()
       .on_mouse_down("left", stop)
       .tooltip(`${a.title ?? a.address} · ${who} · ${a.status}${a.program?.name ? ` · ${a.program.name}` : ""}`)
       .on_click(() => { if (!a.demo) run(a.helper ? "terminal.peek" : "agent.focus", { terminal: a.address }); }));
@@ -224,9 +229,11 @@ export default class Hawkthorne extends View {
   /** The pulsing "!" over somebody's head.
    *  @type {(t: Record<string, Color>, s: number) => NativeElement} */
   bang(t, s) {
-    return div().absolute().left(px(-8, s)).top(px(-72, s)).w(px(16, s)).h(px(20, s)).rounded(Math.max(3, px(4, s))).bg(t.blocked)
+    const w = Math.max(12, px(16, s)), h = Math.max(14, px(20, s)); // readable in a small room
+    const left = px(-8, s) - (w - px(16, s)) / 2, lift = h - px(20, s);
+    return div().absolute().left(left).top(px(-72, s) - lift).w(w).h(h).rounded(Math.max(3, px(4, s))).bg(t.blocked)
       .flex().items_center().justify_center().text_size(Math.max(11, px(13, s))).text_color(t.background).child("!")
-      .when(this.live, (e) => e.loop("top", { from: px(-72, s), to: px(-BANG_TOP, s), period: 480 }))
+      .when(this.live, (e) => e.loop("top", { from: px(-72, s) - lift, to: px(-BANG_TOP, s) - lift, period: 480 }))
       .when(this.live, (e) => e.loop("opacity", { from: 0.55, to: 1, period: 520 }));
   }
 
@@ -287,7 +294,7 @@ export default class Hawkthorne extends View {
       return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
     });
     /** @type {Set<string>} */
-    const shown = !this.whole && h < 200 ? new Set() : named(wanted);
+    const shown = this.whole || h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
     /** @type {Person[]} */
@@ -313,7 +320,7 @@ export default class Hawkthorne extends View {
       }
       // up on a couch, or jumping onto it: in front of it
       if (!c.peek && (c.leg?.hop || onFurniture(c.at))) yy = Math.max(yy, COUCH_DEPTH + 1);
-      front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && placeOf(c) ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
+      front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && placeOf(c) ? 0 : a.status === "blocked" ? 2 : c.say || (this.whole && a.status === "done") ? 1 : 0, yy });
     }
     this.drawn = drawn;
     // over everyone but the blocked, and always there, so that it can fade in and out

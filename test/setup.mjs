@@ -39,7 +39,7 @@ const GPUI = `
 const HERDR = `
   export const agents = () => globalThis.herdr.agents;
   export const terminals = () => globalThis.herdr.terminals ?? [];
-  export const theme = () => ({});
+  export const theme = () => globalThis.herdr.theme ?? {};
   export const props = () => globalThis.herdr.props ?? null;
   export const layoutOptions = () => globalThis.herdr.options ?? {};
   export const window = () => ({ visible: true });

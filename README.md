@@ -53,7 +53,8 @@ whenever no live agents exist.
 
 In the Hawkthorne layout, Settings → Look → **Study Room** moves the room: below
 the terminals, above them, or into the sidebar. There you always see the whole
-room: drag the sidebar's edge to make it larger or smaller.
+room: drag the sidebar's edge to make it larger or smaller. Blocked agents have
+their `!`, done ones a green dot, and names show when you hover.
 
 ## Repo layout
 
