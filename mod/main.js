@@ -275,7 +275,7 @@ export default class Hawkthorne extends View {
     this.darkest = isDarkest(people, now);
     advance(this.scene, now, demo);
     plan(this.chars, people, now);
-    assignCast(this.chars, people, demo ? {} : /** @type {Record<string, string> | undefined} */ (shared("hawkthorne.cast")));
+    assignCast(this.chars, people, demo ? {} : /** @type {Record<string, string> | null} */ (shared("hawkthorne.cast")) ?? {});
     direct(this.chars, this.scene, now);
     if (!demo) this.publish(cx);
 
