@@ -1,5 +1,7 @@
 # Hawkthorne
 
+![Herdr-Hawkthorne: your AI coding study group. Troy and Abed at a computer, beside a Herdr window with the Study Room in it](preview.png)
+
 **Watch your AI agents work, or descend into the darkest timeline, in
 Greendale's Study Room F.**
 
