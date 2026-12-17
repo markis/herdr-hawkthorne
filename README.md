@@ -35,6 +35,8 @@ Every few minutes the idle ones put on a little scene, one at a time:
 - Troy and Abed do their handshake, the Dean makes an entrance, Leonard is told
   to shut up, or Chang lurks behind the couch
 
+All through December the study group wears Christmas outfits.
+
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do
 hawkthorne.demo` toggles demo mode, which also runs on its own

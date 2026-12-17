@@ -538,10 +538,6 @@ export function plan(chars, list, now) {
   }
 }
 
-/** What a character looks like: themselves, or what a potion turned them into.
- *  @type {(c: Character) => string} */
-export const looks = (c) => (c.changed ? `${c.char}-potion` : c.char);
-
 /** The pose a character shows now.
  *  @type {(c: Character, now: number) => Pose} */
 export function poseFor(c, now) {

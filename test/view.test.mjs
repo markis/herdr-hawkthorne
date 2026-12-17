@@ -343,3 +343,16 @@ test("a folded sidebar shows no close-up, but newcomers are still cast", () => {
   assert.equal(r.ticking(), false);
   assert.ok(globalThis.herdr.shared["hawkthorne.cast"].a);
 });
+
+test("the outfits go on at midnight on December 1 and come off on January 1, on the timer alone", () => {
+  for (const [before, worn, then] of [[Date.UTC(2026, 10, 30, 23, 59), "jeff", "jeff-christmas"], [Date.UTC(2026, 11, 31, 23, 59), "jeff-christmas", "jeff"]]) {
+    mock.timers.setTime(before);
+    const r = room({ a: "working" }), sheets = () => new Set([...elements(r.tree)].map((el) => /characters\/([^/]+)\//.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean));
+    r.char("a").char = "jeff";
+    r.redraw();
+    r.run(50_000);
+    assert.deepEqual([...sheets()], [worn]);
+    r.run(20_000);
+    assert.deepEqual([...sheets()], [then]);
+  }
+});

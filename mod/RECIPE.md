@@ -24,6 +24,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
   right character. In demo mode they come every few seconds
 - About half of those who use the passage come back in a costume, which wears off
   after three minutes, or 25 seconds in demo mode
+- The study group wears Christmas outfits from December 1 to 31, by the
+  computer's clock. A potion beats them while it lasts
 - Anyone whose agent stops being idle drops out of the act at once, and is never
   left out of sight
 - New agents enter through the door one at a time (if someone is in the doorway,
@@ -79,6 +81,7 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
   pattern), keeping clear of each other, and picking something to do when idle
 - `camera.js` — where the close-up looks: at the blocked, else the celebrating,
   the working, an act, or the idle ones; wherever most of them fit in view
+- `looks.js` — which costume each character wears now
 - `phrases.js` — what they say in chats; add lines here
 - `acts.js` — the acts, each a short script per player, and the director who
   puts them on one at a time; add acts here
