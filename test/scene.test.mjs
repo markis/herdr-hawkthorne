@@ -252,3 +252,20 @@ test("passage: about half come back changed, for a few minutes, through any chan
   }
   assert.ok(changed >= 10 && changed <= 30, `${changed} of 40`);
 });
+
+test("dean: a new outfit for every entrance, put on out of sight, until he has worn them all", () => {
+  const r = room(), worn = [];
+  r.run(20_000);
+  r.scene.actAt = Infinity; // only the entrances started here
+  for (let i = 0; i < 8; i++) {
+    assert.ok(r.run(10 * MINUTE, () => start("dean", { chars: r.chars, scene: r.scene, now: r.now, demo: false }) && "stop"));
+    const [c] = players(r), before = looks(c, r.now);
+    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now), before); return !c.act && "stop"; });
+    worn.push(looks(c, r.now));
+    r.run(4 * MINUTE);
+    assert.equal(looks(c, r.now), "dean", "it comes off");
+  }
+  assert.equal(new Set(worn.slice(0, 7)).size, 7, worn.join());
+  assert.ok(!worn.includes("dean"));
+  assert.equal(worn[7], worn[0]);
+});

@@ -66,7 +66,7 @@ export function newChar(addr, now) {
     at: [DOOR.x, DOOR.y], dir: "left", leg: null, path: null, slot: null,
     after: "stand", phase: "stand", status: null, mood: 0,
     next: now + 600 + (hash(addr) % 2400), doneAt: 0,
-    partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, changed: null,
+    partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, costume: null,
     act: null, script: null, spots: null, pose: "idle", gait: null, hurry: false, hidden: false, peek: 0, prop: null, end: null,
   };
 }
@@ -462,7 +462,7 @@ export function plan(chars, list, now) {
       c.at = [...entrance(chars, c, now)];
       chars.set(a.address, c);
     }
-    if (c.changed && now >= c.changed) c.changed = null;
+    if (c.costume && now >= c.costume.until) c.costume = null;
     if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
     if (c.leg && now >= c.leg.t1) {
       c.at = [...c.leg.to];

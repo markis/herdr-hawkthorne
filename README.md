@@ -32,8 +32,8 @@ Every few minutes the idle ones put on a little scene, one at a time:
 - hide and seek, behind the couches and the trash can
 - a go at the pottery wheel, a round of basketball at the trash can, or chicken
   fingers for everyone
-- Troy and Abed do their handshake, the Dean makes an entrance, Leonard is told
-  to shut up, or Chang lurks behind the couch
+- Troy and Abed do their handshake, the Dean makes an entrance in yet another
+  outfit, Leonard is told to shut up, or Chang lurks behind the couch
 
 All through December the study group wears Christmas outfits.
 

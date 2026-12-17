@@ -24,6 +24,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
   right character. In demo mode they come every few seconds
 - About half of those who use the passage come back in a costume, which wears off
   after three minutes, or 25 seconds in demo mode
+- The Dean comes back from his entrance in another of seven outfits, for as long
+  as a potion lasts
 - The study group wears Christmas outfits from December 1 to 31, by the
   computer's clock. A potion beats them while it lasts
 - Anyone whose agent stops being idle drops out of the act at once, and is never

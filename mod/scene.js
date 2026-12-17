@@ -17,7 +17,7 @@ const THEFT = VISIT.findIndex(([does]) => does === "gloat"), LENGTH = VISIT.redu
 export const newScene = (now) => ({
   seed: now, n: 0, demo: null,
   act: null, last: null, next: null, actAt: null,
-  open: false, puffAt: -Infinity,
+  open: false, puffAt: -Infinity, outfit: now,
   visit: null, chase: false,
 });
 

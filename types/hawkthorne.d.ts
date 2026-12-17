@@ -80,8 +80,8 @@ interface Character {
   stageAt: number;
   ball: Ball | null;
   made: boolean;
-  /** When the potion wears off. */
-  changed: number | null;
+  /** The costume an act put it in, and when it is back in its own clothes. */
+  costume: { name: string; until: number } | null;
 
   // While it is in an act (see perform in fsm.js):
   act: string | null;
@@ -139,6 +139,8 @@ interface Scene {
   /** Is the secret passage open? */
   open: boolean;
   puffAt: number;
+  /** Counts the Dean's outfits. */
+  outfit: number;
   /** The monkey's. */
   visit: { t0: number; chased: boolean } | null;
   chase: boolean;
