@@ -147,6 +147,6 @@ export function fitScale(w, h) {
 // Herdr's own sidebar folds to a rail below this width.
 export const RAIL = 160;
 
-/** The scale of the close-up in the sidebar: the game's own size, under the same cap.
- *  @type {(h: number) => number} */
-export const closeScale = (h) => Math.min(1, h / BANG_CLEARANCE);
+/** The scale in the sidebar, where the room is as wide as the pane.
+ *  @type {(w: number) => number} */
+export const wholeScale = (w) => w / ROOM.w;

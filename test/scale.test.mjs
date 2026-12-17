@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROOM, SEATS, fitScale, closeScale } from "../mods/hawkthorne/room.js";
+import { ROOM, SEATS, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
 
 const BANG = 78; // design px from the feet to the top of the "!" bob
 
@@ -39,9 +39,6 @@ test("scale stays between 1x and 3x", () => {
   assert.equal(fitScale(9000, 5000), 3);
 });
 
-test("the close-up keeps the table workers' ! in it at every height", () => {
-  for (let h = 110; h <= 336; h++) {
-    const s = closeScale(h);
-    assert.ok(h - ROOM.h * s + (SEATS[0].y - BANG) * s >= 0, `cropped at ${h}px`);
-  }
+test("in the sidebar the room is as wide as the panel", () => {
+  for (let w = 160; w <= 480; w++) assert.ok(Math.abs(ROOM.w * wholeScale(w) - w) < 1e-9);
 });

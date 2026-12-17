@@ -108,9 +108,11 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
 - **Hover over one** for its title, character, state and program.
 - **Drag the edge** of the room to resize it, from 160 to 640px.
 - **Settings > Look > Study Room** moves the room: *Bottom*, *Top*, or
-  *Sidebar*. In the sidebar it is a close-up, 150px tall (110 to 336), that pans
-  to whoever matters most: blocked, then celebrating, then working, then an act,
-  then idle.
+  *Sidebar*. In the sidebar you see the room from wall to wall, in a panel 130px
+  tall (120 to 336). Drag the sidebar's edge to scale it; a shorter panel only
+  cuts off the top. There are no nameplates or
+  spoken lines there: blocked agents have the `!`, at least 12×14px, and done
+  ones a green dot, at least 6px.
 - **D**, with the room focused, or *Hawkthorne: toggle demo mode* in the command
   palette, shows seven made-up agents going through every state. Acts then come
   every few seconds. The demo also runs whenever there are no live agents.
@@ -154,15 +156,15 @@ The root's `options.room` is a choice of `top`, `bottom` (the default) and
 ### The mods
 
 - **`hawkthorne`**: the Study Room. Its prop `place` is `top`, `bottom` or
-  `sidebar`; `sidebar` makes it the close-up. Without `place` it always shows.
+  `sidebar`; `sidebar` fits its width in. Without `place` it always shows.
   - `main.js` draws the room and the characters, back to front.
   - `fsm.js` decides what each character does: places, walks around the
     furniture, chats, and the steps of an act.
   - `room.js` has every position in the room, `acts.js` the acts, `scene.js` the
     monkey and the state of the show, `looks.js` the costumes, `cast.js` who
-    plays whom, `phrases.js` the lines, `camera.js` the close-up, `people.js`
-    the list of agents, `plates.js` the nameplates, `sprites.js` and
-    `picture.js` the drawing, and `demo.js` the demo.
+    plays whom, `phrases.js` the lines, `people.js` the list of
+    agents, `plates.js` the nameplates, `sprites.js` and `picture.js` the
+    drawing, and `demo.js` the demo.
 - **`hawkthorne-agents`**: a copy of Herdr 0.1.21's `sheet-side`. `agents.js`
   wraps both calls of `appIcon` in `portrait(address, icon)` from the added
   `faces.js`, with the icon at 10px instead of 15 or 14.
@@ -189,7 +191,7 @@ label terminals and list machines, and `git` to read branches and worktrees.
 
 Everything is in the game's pixels, in a 696×336 room. The strip scales it to
 its width, between 1× and 3×, and keeps the floor at the bottom, so a short
-strip cuts off wall. The close-up is at most 1×.
+strip cuts off wall. In the sidebar the room is as wide as the panel.
 
 - **Floor and furniture:** table at (112, 248), 74×54; computer at (140, 246);
   door at (468, 306); trash can at (455, 289); two 70×35 couches from (500,

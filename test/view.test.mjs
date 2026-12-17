@@ -120,6 +120,7 @@ test("working, blocked and done agents are named; idle ones are not", () => {
   r.run(TICK);
   const shown = labels(r.tree);
   assert.deepEqual(["w", "b", "d", "i"].map((id) => shown.includes(id)), [true, true, true, false]);
+  assert.ok(!byId(r.tree, "done-d"), "its name says enough");
 });
 
 test("a blocked agent is drawn over the people in front of it", () => {
@@ -318,26 +319,24 @@ test("the room moves with its cast", () => {
   assert.ok(Object.hasOwn(HEIGHTS, r.char("b").char));
 });
 
-test("the close-up goes to whoever is blocked on the timer alone, and slides there", () => {
-  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [295, 150] });
+test("the sidebar shows the room from wall to wall, which stays put whoever is blocked", () => {
+  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [480, 130] });
+  const box = () => ["left", "top", "w", "h"].map((k) => prop(byId(r.tree, "room"), k) + 0); // -0 is 0 too
   r.run(20_000);
-  const left = () => prop(byId(r.tree, "room"), "left");
-  const inView = (id) => { const x = left() + prop(byId(r.tree, `u-${id}`), "left"); return x >= 24 && x <= 295 - 24; };
-  assert.ok(inView("a"));
-  assert.ok(labels(r.tree).includes("a"), "named in the close-up");
-  const before = left();
-  Object.assign(r.char("b"), { at: [600, 320], leg: null, path: null, phase: "stand", act: null, script: null, next: Date.now() + 60_000 });
+  const before = box();
+  assert.deepEqual(before, [0, -102, 480, 232], "a short panel cuts off the top");
   r.show({ a: "working", b: "blocked" });
-  r.run(TICK);
-  assert.ok(left() < before && inView("b"));
-  const slide = byId(r.tree, "room").calls.find(([n, what]) => n === "transition" && what === "left");
-  assert.ok(slide[2].duration > 500);
-  r.show({ a: "working", b: "idle" });
-  r.run(8000);
-  assert.ok(inView("a"), "back at the table");
+  r.run(10_000, () => assert.deepEqual(box(), before));
+  [r.view.pw, r.view.ph] = [268, 150];
+  r.redraw();
+  assert.deepEqual(box(), [0, 21, 268, 129]);
+  assert.ok(!byId(r.tree, "room").calls.some(([name]) => name === "transition"));
+  [r.view.pw, r.view.ph] = [undefined, undefined];
+  r.redraw();
+  assert.deepEqual(box(), [0, 1, 268, 129]);
 });
 
-test("a folded sidebar shows no close-up, but newcomers are still cast", () => {
+test("a folded sidebar shows no room, but newcomers are still cast", () => {
   const r = room({ a: "working" }, { props: { place: "sidebar" }, size: [76, 150] });
   assert.equal(byId(r.tree, "room"), undefined);
   assert.equal(r.ticking(), false);
@@ -447,4 +446,75 @@ test("switching the demo on or off changes the whole cast at once", () => {
   globalThis.herdr.shared = {};
   r.redraw();
   assert.deepEqual([...r.view.chars.keys()], ["a"]);
+});
+
+const SIDEBAR = { props: { place: "sidebar" }, size: [268, 130] };
+const bangs = (tree) => [...elements(tree)].filter((el) => prop(el, "child") === "!");
+
+test("the sidebar marks the blocked and the done, and names nobody", () => {
+  const r = room({ w: "working", b: "blocked", d: "done", i: "idle" }, { ...SIDEBAR, herdr: { theme: { done: "#00ff00" } } });
+  r.run(15_000);
+  assert.deepEqual(labels(r.tree).filter((label) => "wbdi".includes(label)), []);
+  assert.deepEqual(["w", "b", "d", "i"].filter((id) => byId(r.tree, `done-${id}`)), ["d"]);
+  const dot = byId(r.tree, "done-d"), [bang, ...more] = bangs(r.tree);
+  assert.ok(prop(dot, "size") >= 6);
+  assert.equal(prop(dot, "left"), -prop(dot, "size") / 2);
+  assert.equal(prop(dot, "bg"), "#00ff00");
+  assert.ok(prop(bang, "w") >= 12 && prop(bang, "h") >= 14 && more.length === 0);
+});
+
+test("nobody in the sidebar stands in front of a done agent's dot", () => {
+  const r = room({ d: "done", i: "idle" }, SIDEBAR);
+  r.run(15_000);
+  Object.assign(r.char("d"), { at: [380, 300], leg: null });
+  Object.assign(r.char("i"), { at: [383, 325], leg: null });
+  r.redraw();
+  assert.deepEqual([...elements(r.tree)].map((el) => prop(el, "id")).filter((id) => id?.startsWith("u-")), ["u-i", "u-d"]);
+});
+
+test("the ! of someone behind the table in the dark keeps its size", () => {
+  mock.timers.setTime(Date.UTC(2026, 5, 17));
+  const names = ["a", "b", "c", "d", "e", "f"], r = room(Object.fromEntries(names.map((n) => [n, "working"])), SIDEBAR);
+  r.run(20_000);
+  const since = Date.now();
+  globalThis.herdr = { props: SIDEBAR.props, agents: names.map((address) => ({ address, status: "blocked", since, title: address })) };
+  r.redraw();
+  r.run(21 * 60_000);
+  assert.ok(r.view.darkest);
+  assert.equal(bangs(r.tree).length, 6);
+  for (const bang of bangs(r.tree)) assert.ok(prop(bang, "w") >= 12 && prop(bang, "h") >= 14);
+});
+
+test("in the sidebar a spoken line is only dots", () => {
+  const r = room({ a: "idle", b: "idle" }, SIDEBAR);
+  r.run(500);
+  const now = Date.now(), say = { text: "Six seasons", t0: now, t1: now + 60_000 };
+  Object.assign(r.char("a"), { at: [200, 320], leg: null, phase: "chat", partner: "b", next: now + 60_000, say });
+  Object.assign(r.char("b"), { at: [400, 320], leg: null, phase: "act", act: "dean", script: [], pose: "idle", next: now + 60_000, say });
+  r.redraw();
+  assert.ok(byId(r.tree, "chat-a") && byId(r.tree, "chat-b"));
+  assert.ok(!labels(r.tree).includes("Six seasons"));
+});
+
+test("at a full table, pointing at someone picks them as surely as in the strip", () => {
+  const mistaken = (options) => {
+    const names = ["a", "b", "c", "d", "e", "f"], r = room(Object.fromEntries(names.map((n) => [n, "working"])), options);
+    r.run(20_000);
+    const boxes = [...elements(r.tree)].filter((el) => prop(el, "id")?.startsWith("u-")).map((el) => {
+      const id = prop(el, "id").slice(2), hit = byId(el, `hit-${id}`), [x, y] = [prop(el, "left"), prop(el, "top")];
+      return { id, x, y, left: x + prop(hit, "left"), top: y + prop(hit, "top"), w: prop(hit, "w"), h: prop(hit, "h") };
+    });
+    const picked = (x, y) => boxes.findLast((b) => x >= b.left && x < b.left + b.w && y >= b.top && y < b.top + b.h)?.id;
+    return boxes.filter((b) => picked(b.x, b.y - b.h / 2) !== b.id).length;
+  };
+  assert.ok(mistaken(SIDEBAR) <= mistaken({ size: [696, 336] }), `${mistaken(SIDEBAR)} mistaken`);
+});
+
+test("clicking a small character goes to its agent, and hovering names it", () => {
+  const r = room({ a: "working" }, SIDEBAR);
+  r.run(15_000);
+  const hit = byId(r.tree, "hit-a");
+  assert.match(prop(hit, "tooltip"), /^a · /);
+  prop(hit, "on_click")();
+  assert.deepEqual(globalThis.herdr.ran, [["agent.focus", { terminal: "a" }]]);
 });
