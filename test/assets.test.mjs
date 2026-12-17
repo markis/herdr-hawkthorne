@@ -50,7 +50,7 @@ test("transparent pixels beside the art carry its colour, not white or black", (
 });
 
 test("every room image the mod draws is baked from the repo", () => {
-  const drawn = [...roomBack(1, false), ...roomBack(1, true), ...studyTable(1), ...trashcan(1), ...couches(1), ...Object.keys(PROPS).map((name) => propAt(name, [0, 0], 1))].flatMap(sources);
+  const drawn = [...roomBack(1, false), ...roomBack(1, true, true), ...studyTable(1), ...trashcan(1), ...couches(1), ...Object.keys(PROPS).map((name) => propAt(name, [0, 0], 1))].flatMap(sources);
   assert.ok(drawn.length > 5);
   for (const src of [...drawn, "room/rave-lights.png", ...[0, 1, 2, 3, 4, 5].flatMap((i) => sources(smoke(i, 1))), ...["empty", "gloat", "spoon"].flatMap((look) => [0, 1, 2].map((i) => `room/monkey-${look}-${i}.png`))]) readPng(join(assets, src.split("/assets/").at(-1)));
 });
@@ -84,7 +84,7 @@ const sources = (el) => images(el).map((i) => i.src);
 
 test("the border of every image is clipped off at any scale", () => {
   for (const s of [1, 1.29, 2, 2.03]) {
-    const all = [...roomBack(s), ...studyTable(s), ...trashcan(s), ...couches(s), ...Object.keys(PROPS).map((name) => propAt(name, [50, 50], s)), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
+    const all = [...roomBack(s, true, true), ...studyTable(s), ...trashcan(s), ...couches(s), ...Object.keys(PROPS).map((name) => propAt(name, [50, 50], s)), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
     assert.ok(all.length >= 10);
     for (const i of all) {
       assert.ok(i.clip, `${i.src} is clipped`);

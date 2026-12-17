@@ -81,13 +81,23 @@ export const PASSAGE_SPOT = [380, 246];
 /** @type {Point} */
 export const CHASE_SPOT = [70, 312];
 
-/** Background props: the tile room, the painting, and the passage if it is `open`.
- *  @type {(s: number, open: boolean) => NativeElement[]} */
-export function roomBack(s, open) {
+// The Christmas tree on the back wall, drawn at half its size in a gap between
+// those who stand behind the couch, and the poinsettia over the door.
+const TREE = { x: 547, y: 189, w: 92, h: 134 };
+const POINSETTIA = { x: 456, y: 186, w: 24, h: 24 };
+
+/** Background props: the tile room, the painting, the passage if it is `open`, and the
+ *  decorations at `christmas`.
+ *  @type {(s: number, open: boolean, christmas?: boolean) => NativeElement[]} */
+export function roomBack(s, open, christmas = false) {
   return [
     picture(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
     picture(`${ART}/painting-${open ? "straight" : "crooked"}.png`, PAINTING.x * 2, PAINTING.y * 2, PAINTING.w, PAINTING.h, s / 2),
     ...(open ? [picture(`${ART}/passage.png`, PASSAGE.x, PASSAGE.y, PASSAGE.w, PASSAGE.h, s)] : []),
+    ...(christmas ? [
+      picture(`${ART}/tree.png`, TREE.x * 2, TREE.y * 2, TREE.w, TREE.h, s / 2),
+      picture(`${ART}/poinsettia.png`, POINSETTIA.x, POINSETTIA.y, POINSETTIA.w, POINSETTIA.h, s),
+    ] : []),
   ];
 }
 
