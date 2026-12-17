@@ -52,9 +52,10 @@ hawkthorne.demo` toggles demo mode, which also runs on its own
 whenever no live agents exist.
 
 In the Hawkthorne layout, Settings → Look → **Study Room** moves the room: below
-the terminals, above them, or into the sidebar. There you always see the whole
-room: drag the sidebar's edge to make it larger or smaller. Blocked agents have
-their `!`, done ones a green dot, and names show when you hover.
+the terminals, above them, or into the sidebar. There you see the room from
+wall to wall: drag the sidebar's edge to make it larger or smaller. A shorter
+panel only cuts off the top. Blocked agents have their `!`, done ones a green
+dot, and names show when you hover.
 
 ## Repo layout
 

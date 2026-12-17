@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOM, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
+import { BANG_TOP, ROOM, SEATS, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
 
 const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layouts/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
@@ -36,9 +36,15 @@ test("each choice shows one Study Room, which knows where it is", () => {
 });
 
 test("the sidebar's panel starts out just tall enough for the whole room", () => {
-  const { min, max, size } = node("study-side"), tall = ROOM.h * wholeScale(node("sidebar").size.px, max);
+  const { size, max } = node("study-side"), tall = ROOM.h * wholeScale(node("sidebar").size.px);
   assert.ok(size.px >= tall && size.px - tall < 2);
-  assert.ok(min < size.px && size.px < max && max <= ROOM.h);
+  assert.ok(size.px < max && max <= ROOM.h);
+});
+
+test("the sidebar's panel can't get so short that it cuts off a worker's !", () => {
+  const { min, size } = node("study-side"), s = wholeScale(node("sidebar").max);
+  const back = Math.min(...SEATS.map((seat) => seat.y));
+  assert.ok(min >= (ROOM.h - back + BANG_TOP) * s && min < size.px, `${(ROOM.h - back + BANG_TOP) * s}px needed`);
 });
 
 test("Herdr doesn't dock the room into whichever layout is open when it is installed", () => {

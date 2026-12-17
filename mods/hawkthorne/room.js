@@ -147,6 +147,6 @@ export function fitScale(w, h) {
 // Herdr's own sidebar folds to a rail below this width.
 export const RAIL = 160;
 
-/** The scale that fits the whole room in the pane, for the sidebar.
- *  @type {(w: number, h: number) => number} */
-export const wholeScale = (w, h) => Math.min(w / ROOM.w, h / ROOM.h);
+/** The scale in the sidebar, where the room is as wide as the pane.
+ *  @type {(w: number) => number} */
+export const wholeScale = (w) => w / ROOM.w;

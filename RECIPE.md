@@ -108,8 +108,9 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
 - **Hover over one** for its title, character, state and program.
 - **Drag the edge** of the room to resize it, from 160 to 640px.
 - **Settings > Look > Study Room** moves the room: *Bottom*, *Top*, or
-  *Sidebar*. In the sidebar you always see the whole room, in a panel 130px tall
-  (110 to 336). Drag the sidebar's edge to scale it. There are no nameplates or
+  *Sidebar*. In the sidebar you see the room from wall to wall, in a panel 130px
+  tall (120 to 336). Drag the sidebar's edge to scale it; a shorter panel only
+  cuts off the top. There are no nameplates or
   spoken lines there: blocked agents have the `!`, at least 12×14px, and done
   ones a green dot, at least 6px.
 - **D**, with the room focused, or *Hawkthorne: toggle demo mode* in the command
@@ -155,7 +156,7 @@ The root's `options.room` is a choice of `top`, `bottom` (the default) and
 ### The mods
 
 - **`hawkthorne`**: the Study Room. Its prop `place` is `top`, `bottom` or
-  `sidebar`; `sidebar` fits the whole room in. Without `place` it always shows.
+  `sidebar`; `sidebar` fits its width in. Without `place` it always shows.
   - `main.js` draws the room and the characters, back to front.
   - `fsm.js` decides what each character does: places, walks around the
     furniture, chats, and the steps of an act.
@@ -190,8 +191,7 @@ label terminals and list machines, and `git` to read branches and worktrees.
 
 Everything is in the game's pixels, in a 696×336 room. The strip scales it to
 its width, between 1× and 3×, and keeps the floor at the bottom, so a short
-strip cuts off wall. In the sidebar the scale is the largest that fits the whole
-room in the panel.
+strip cuts off wall. In the sidebar the room is as wide as the panel.
 
 - **Floor and furniture:** table at (112, 248), 74×54; computer at (140, 246);
   door at (468, 306); trash can at (455, 289); two 70×35 couches from (500,

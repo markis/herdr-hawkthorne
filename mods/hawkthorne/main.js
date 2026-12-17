@@ -40,7 +40,7 @@ export default class Hawkthorne extends View {
   init(_props, cx) {
     /** @type {string | undefined} */
     this.place = props()?.place; // where the layout puts this copy; unset in other layouts
-    this.whole = this.place === "sidebar"; // all of the room in view, however small
+    this.whole = this.place === "sidebar"; // from wall to wall, however small
     /** @type {Characters} */
     this.chars = new Map();
     /** @type {Person[]} */
@@ -285,7 +285,7 @@ export default class Hawkthorne extends View {
 
     const partying = raving(this.rave, people.filter((p) => p.status === "done").length, now);
 
-    const s = this.whole ? wholeScale(w, h) : fitScale(w, h); // a strip fills the pane's width unless that would crop a blocked "!"
+    const s = this.whole ? wholeScale(w) : fitScale(w, h); // a strip fills the pane's width unless that would crop a blocked "!"
     const offX = Math.round((w - ROOM.w * s) / 2);
     const offY = Math.round(h - ROOM.h * s); // bottom-anchored: a short pane crops the wall, never the floor
     const wanted = people.map((a) => {

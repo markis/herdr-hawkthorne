@@ -319,12 +319,12 @@ test("the room moves with its cast", () => {
   assert.ok(Object.hasOwn(HEIGHTS, r.char("b").char));
 });
 
-test("the sidebar shows the whole room, which stays put whoever is blocked", () => {
+test("the sidebar shows the room from wall to wall, which stays put whoever is blocked", () => {
   const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [480, 130] });
-  const box = () => ["left", "top", "w", "h"].map((k) => prop(byId(r.tree, "room"), k));
+  const box = () => ["left", "top", "w", "h"].map((k) => prop(byId(r.tree, "room"), k) + 0); // -0 is 0 too
   r.run(20_000);
   const before = box();
-  assert.deepEqual(before, [105, 0, 269, 130]);
+  assert.deepEqual(before, [0, -102, 480, 232], "a short panel cuts off the top");
   r.show({ a: "working", b: "blocked" });
   r.run(10_000, () => assert.deepEqual(box(), before));
   [r.view.pw, r.view.ph] = [268, 150];

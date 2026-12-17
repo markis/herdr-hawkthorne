@@ -39,10 +39,6 @@ test("scale stays between 1x and 3x", () => {
   assert.equal(fitScale(9000, 5000), 3);
 });
 
-test("the whole room fits in the sidebar at every size", () => {
-  for (let w = 160; w <= 480; w++) for (let h = 110; h <= 336; h++) {
-    const s = wholeScale(w, h);
-    assert.ok(ROOM.w * s <= w + 1e-9 && ROOM.h * s <= h + 1e-9, `cropped at ${w}x${h}`);
-    assert.ok(Math.abs(ROOM.w * s - w) < 1e-9 || Math.abs(ROOM.h * s - h) < 1e-9, `too small at ${w}x${h}`);
-  }
+test("in the sidebar the room is as wide as the panel", () => {
+  for (let w = 160; w <= 480; w++) assert.ok(Math.abs(ROOM.w * wholeScale(w) - w) < 1e-9);
 });

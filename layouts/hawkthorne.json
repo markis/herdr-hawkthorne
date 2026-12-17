@@ -65,7 +65,7 @@
               "type": "block",
               "hidden": true,
               "size": { "px": 130 },
-              "min": 110,
+              "min": 120,
               "max": 336,
               "content": { "mod": "hawkthorne", "props": { "place": "sidebar" } }
             }
