@@ -131,3 +131,10 @@ test("the mod draws every pose that is baked, and bakes every pose it draws", as
   }
   for (const poses of Object.values(CHARS)) assert.deepEqual(Object.keys(poses).sort(), [...drawn].sort());
 });
+
+test("every outfit of the Dean's is baked", async () => {
+  const { CHARS } = await import(pathToFileURL(join(assets, "characters/data.js")).href + "?dean");
+  const outfits = /OUTFITS = \[(.*?)\]/.exec(readFileSync(join(ROOT, "mod/acts.js"), "utf8"))[1].match(/\w+/g);
+  assert.equal(outfits.length, 7);
+  for (const name of outfits) assert.ok(CHARS[`dean-${name}`], name);
+});

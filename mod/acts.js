@@ -11,6 +11,12 @@ const EVERY = [4 * MINUTE, 9 * MINUTE], DEMO = [4 * SECOND, 8 * SECOND];
 /** @type {Point} */
 const ENTRANCE = [428, 300]; // in from the door, clear of the trash can
 
+// The Dean's wardrobe, in the order he wears it.
+const OUTFITS = ["bee", "conductor", "devil", "construction", "mardigras", "cowboy", "potion"];
+/** How long a costume stays on.
+ *  @type {(demo: boolean) => number} */
+const wearing = (demo) => (demo ? 25 * SECOND : 3 * MINUTE);
+
 /** @type {(c: Character) => boolean} */
 const isFree = (c) => c.status === "idle" && c.phase === "stand" && !c.leg;
 /** @type {(ms: number, more?: Partial<Pause>) => Pause} */
@@ -31,10 +37,10 @@ const freeAs = (stage, char) => free(stage).find((c) => c.char === char);
 function passage({ scene, chars, now, demo }) {
   const [c] = free({ chars }, PAINTING_SPOT);
   const inside = demo ? 2500 : 10 * SECOND + (hash(`inside${now}`) % (10 * SECOND));
-  const drinks = hash(`potion${now}`) % 2 === 0, lasts = demo ? 25 * SECOND : 3 * MINUTE;
+  const drinks = hash(`potion${now}`) % 2 === 0;
   return c && [[c, [
     { to: PAINTING_SPOT }, { pose: "climb", ms: 1800, end: () => { scene.open = true; } },
-    { to: PASSAGE_SPOT }, { hidden: true, ms: inside, end: (t) => { scene.puffAt = t; if (drinks) c.changed = t + lasts; } },
+    { to: PASSAGE_SPOT }, { hidden: true, ms: inside, end: (t) => { scene.puffAt = t; if (drinks) c.costume = { name: "potion", until: t + wearing(demo) }; } },
     { to: PAINTING_SPOT }, { pose: "climb", ms: 1800, end: () => { scene.open = false; } },
     ...(drinks ? [line("Uh oh.", 1800)] : []),
   ]]];
@@ -122,12 +128,15 @@ function handshake({ chars, now }) {
   ];
 }
 
-/** The Dean slips out of the door, only to make an entrance.
+/** The Dean slips out of the door, only to make an entrance in another outfit.
  *  @type {(stage: Stage) => Parts} */
-function dean({ chars, demo }) {
+function dean({ chars, scene, demo }) {
   const c = freeAs({ chars }, "dean");
-  return c && [[c, [
-    { to: [DOOR.x, 250] }, { hidden: true, ms: demo ? 1500 : 3 * SECOND },
+  if (!c) return null;
+  /** @type {(now: number) => void} */
+  const change = (now) => { c.costume = { name: OUTFITS[scene.outfit++ % OUTFITS.length], until: now + wearing(demo) }; };
+  return [[c, [
+    { to: [DOOR.x, 250] }, { hidden: true, ms: demo ? 1500 : 3 * SECOND, end: change },
     { at: [DOOR.x, 250], to: ENTRANCE, hurry: true }, { pose: "dance", ms: 2400, say: "Deanie,\nvidi, vici!" },
   ]]];
 }

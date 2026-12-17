@@ -7,9 +7,9 @@ import { CHARS } from "./assets/characters/data.js";
  *  @type {(now: number) => boolean} */
 export const isChristmas = (now) => new Date(now).getMonth() === 11;
 
-/** The name of the sheet a character is drawn from now. A potion beats the season.
- *  @type {(c: Pick<Character, "char" | "changed">, now: number) => string} */
+/** The name of the sheet a character is drawn from now. A costume beats the season.
+ *  @type {(c: Pick<Character, "char" | "costume">, now: number) => string} */
 export function looks(c, now) {
-  const costumes = [c.changed && now < c.changed ? "potion" : null, isChristmas(now) ? "christmas" : null];
-  return costumes.map((costume) => `${c.char}-${costume}`).find((sheet) => Object.hasOwn(CHARS, sheet)) ?? c.char;
+  const worn = [c.costume && now < c.costume.until ? c.costume.name : null, isChristmas(now) ? "christmas" : null];
+  return worn.map((costume) => `${c.char}-${costume}`).find((sheet) => Object.hasOwn(CHARS, sheet)) ?? c.char;
 }

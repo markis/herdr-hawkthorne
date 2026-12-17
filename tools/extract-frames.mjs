@@ -38,6 +38,9 @@ const COSTUMES = {
     jeff: "planet", britta: "brittabot", abed: "elf", troy: "christmas_tree", annie: "santa", shirley: "planetchristmas",
     pierce: "planet_christmas",
   },
+  // the rest of the Dean's wardrobe (see OUTFITS in mod/acts.js)
+  bee: { dean: "bee" }, conductor: { dean: "conductor" }, devil: { dean: "devil" }, construction: { dean: "construction" },
+  mardigras: { dean: "mardigras" }, cowboy: { dean: "cowboy" },
 };
 // The poses the mod draws, by the game's name for them.
 /** @type {Record<Pose, string>} */
