@@ -29,8 +29,9 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - Once an agent has been blocked for twenty minutes it is the darkest timeline:
   the room dims behind the blocked, and idle characters wear their evil
   versions, until none has waited that long. Helpers without a pane don't count
-- The study group wears Christmas outfits from December 1 to 31, by the
-  computer's clock. A potion beats them while it lasts
+- From December 1 to 31, by the computer's clock, the study group wears Christmas
+  outfits, which a potion beats while it lasts. A snowy tree stands on the back
+  wall between the door and the bookshelf, and a poinsettia hangs over the door
 - Anyone whose agent stops being idle drops out of the act at once, and is never
   left out of sight
 - New agents enter through the door one at a time (if someone is in the doorway,

@@ -22,7 +22,7 @@ import { PLATE, named, plateAt } from "./plates.js";
 import { direct } from "./acts.js";
 import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
 import { onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
-import { isDarkest, looks } from "./looks.js";
+import { isChristmas, isDarkest, looks } from "./looks.js";
 import { demoAgents } from "./demo.js";
 import { SLIDE, aim } from "./camera.js";
 /** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
@@ -131,6 +131,7 @@ export default class Hawkthorne extends View {
    *  @type {(now: number) => string} */
   signature(now) {
     let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}${this.follows ? `${Math.round(this.look(now).x)};` : ""}`;
+    if (isChristmas(now)) s += "christmas;";
     if (isDarkest(this.people, now) !== this.darkest) s += "timeline;";
     for (const a of this.people) {
       const c = /** @type {Character} */ (this.chars.get(a.address));
@@ -363,7 +364,7 @@ export default class Hawkthorne extends View {
 
     const room = div().id("room").absolute().left(offX).top(offY).w(Math.round(ROOM.w * s)).h(Math.round(ROOM.h * s))
       .transition("left", { duration: Math.max(16, camera ? camera.since + SLIDE - now : 0), easing: "linear" })
-      .children(roomBack(s, this.scene.open))
+      .children(roomBack(s, this.scene.open, isChristmas(now)))
       .children(front.map((f) => f.el))
       .children(thrown)
       .children(rave);

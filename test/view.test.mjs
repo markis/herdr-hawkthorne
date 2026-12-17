@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Hawkthorne from "../mod/main.js";
 import { HEIGHTS } from "../mod/assets/characters/data.js";
 import { PLATE } from "../mod/plates.js";
-import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN } from "../mod/room.js";
+import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN, WANDER } from "../mod/room.js";
 
 const TICK = 100;
 mock.timers.enable({ apis: ["Date"], now: 0 });
@@ -392,4 +392,23 @@ test("the darkest timeline leaves every blocked agent one lit \"!\", also behind
   assert.equal(bangs(), 6);
   const all = [...elements(r.tree)], dark = all.findIndex((el) => prop(el, "id") === "shade");
   assert.equal(all.slice(dark).filter((el) => prop(el, "child") === "!").length, 6, "all in front of the dark");
+});
+
+test("the decorations go up and come down with the outfits, also when nobody has one", () => {
+  const decorations = (r) => [...elements(r.tree)].map((el) => /room\/(tree|poinsettia)\.png/.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean);
+  for (const [before, up] of [[Date.UTC(2026, 10, 30, 23, 59), true], [Date.UTC(2026, 11, 31, 23, 59), false]]) {
+    mock.timers.setTime(before);
+    const r = room({ a: "blocked" });
+    r.char("a").char = "leonard";
+    r.redraw();
+    r.run(50_000);
+    assert.equal(decorations(r).length, up ? 0 : 2);
+    r.run(20_000);
+    assert.deepEqual(decorations(r), up ? ["tree", "poinsettia"] : []);
+  }
+});
+
+test("nobody stands in the way of the tree for good", () => {
+  const spots = WANDER.filter(([, y]) => y < 280).map(([x]) => x);
+  assert.ok(spots.every((x) => Math.abs(x - 570) >= 30), spots.join());
 });

@@ -19,6 +19,7 @@ export const sheet = (name, costume = "base") => join(GAME, `images/characters/$
 export const character = (name) => join(GAME, `characters/${name}.json`);
 export const COMPUTER = join(GAME, "images/scanning/computer.png");
 export const PAINTING = join(GAME, "images/hiddendoor/painting.png");
+export const WINTER = join(GAME, "images/tilesets/winter-wonderland.png");
 export const LAB = join(GAME, "images/tilesets/lab.png");
 export const SMOKE = join(GAME, "images/potion_cloud.png");
 export const BASKETBALL = join(GAME, "images/weapons/basketball.png");

@@ -8,7 +8,7 @@ import { inflateSync } from "node:zlib";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
-import { BASKETBALL, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, prop } from "./source.mjs";
+import { BASKETBALL, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, STUDY_ROOM, TILESET, WINTER, prop } from "./source.mjs";
 /** @import { Image } from "./png.mjs" */
 
 const MOD = join(homedir(), ".config/herdr-app/mods/hawkthorne");
@@ -76,6 +76,11 @@ writePng(join(OUT, "painting-crooked.png"), bordered(crop(painting, 78, 0, 78, 6
 writePng(join(OUT, "passage.png"), bordered(crop(readPng(LAB), 48, 48, 24, 48)));
 const cloud = readPng(SMOKE);
 for (let i = 0; i < 6; i++) writePng(join(OUT, `smoke-${i}.png`), bordered(crop(cloud, i * 150, 0, 150, 150)));
+
+// for Christmas
+const winter = readPng(WINTER);
+writePng(join(OUT, "tree.png"), bordered(crop(winter, 0, 106, 92, 134)));
+writePng(join(OUT, "poinsettia.png"), bordered(crop(winter, 120, 240, 24, 24)));
 
 // the monkey, 24px square: without its spoon for the way in, waving it about,
 // and carrying it home
