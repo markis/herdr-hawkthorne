@@ -318,26 +318,24 @@ test("the room moves with its cast", () => {
   assert.ok(Object.hasOwn(HEIGHTS, r.char("b").char));
 });
 
-test("the close-up goes to whoever is blocked on the timer alone, and slides there", () => {
-  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [295, 150] });
+test("the sidebar shows the whole room, which stays put whoever is blocked", () => {
+  const r = room({ a: "working", b: "idle" }, { props: { place: "sidebar" }, size: [480, 130] });
+  const box = () => ["left", "top", "w", "h"].map((k) => prop(byId(r.tree, "room"), k));
   r.run(20_000);
-  const left = () => prop(byId(r.tree, "room"), "left");
-  const inView = (id) => { const x = left() + prop(byId(r.tree, `u-${id}`), "left"); return x >= 24 && x <= 295 - 24; };
-  assert.ok(inView("a"));
-  assert.ok(labels(r.tree).includes("a"), "named in the close-up");
-  const before = left();
-  Object.assign(r.char("b"), { at: [600, 320], leg: null, path: null, phase: "stand", act: null, script: null, next: Date.now() + 60_000 });
+  const before = box();
+  assert.deepEqual(before, [105, 0, 269, 130]);
   r.show({ a: "working", b: "blocked" });
-  r.run(TICK);
-  assert.ok(left() < before && inView("b"));
-  const slide = byId(r.tree, "room").calls.find(([n, what]) => n === "transition" && what === "left");
-  assert.ok(slide[2].duration > 500);
-  r.show({ a: "working", b: "idle" });
-  r.run(8000);
-  assert.ok(inView("a"), "back at the table");
+  r.run(10_000, () => assert.deepEqual(box(), before));
+  [r.view.pw, r.view.ph] = [268, 150];
+  r.redraw();
+  assert.deepEqual(box(), [0, 21, 268, 129]);
+  assert.ok(!byId(r.tree, "room").calls.some(([name]) => name === "transition"));
+  [r.view.pw, r.view.ph] = [undefined, undefined];
+  r.redraw();
+  assert.deepEqual(box(), [0, 1, 268, 129]);
 });
 
-test("a folded sidebar shows no close-up, but newcomers are still cast", () => {
+test("a folded sidebar shows no room, but newcomers are still cast", () => {
   const r = room({ a: "working" }, { props: { place: "sidebar" }, size: [76, 150] });
   assert.equal(byId(r.tree, "room"), undefined);
   assert.equal(r.ticking(), false);

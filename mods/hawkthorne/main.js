@@ -12,7 +12,7 @@
 
 import { View, div } from "gpui-kit";
 import { agents, terminals, run, shared, setShared, nextCommand, checking, window, theme, layoutOptions, props } from "herdr";
-import { ROOM, TABLE_DEPTH, BANG_TOP, CAN_DEPTH, COUCH, COUCH_DEPTH, RAIL, couches, propAt, roomBack, smoke, studyTable, trashcan, fitScale, closeScale } from "./room.js";
+import { ROOM, TABLE_DEPTH, BANG_TOP, CAN_DEPTH, COUCH, COUCH_DEPTH, RAIL, couches, propAt, roomBack, smoke, studyTable, trashcan, fitScale, wholeScale } from "./room.js";
 import { picture } from "./picture.js";
 import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
@@ -24,7 +24,6 @@ import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
 import { onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
 import { isChristmas, isDarkest, looks } from "./looks.js";
 import { demoAgents } from "./demo.js";
-import { SLIDE, aim } from "./camera.js";
 /** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
 /** @import { TransitionPolicy } from "gpui-shell" */
 
@@ -41,9 +40,7 @@ export default class Hawkthorne extends View {
   init(_props, cx) {
     /** @type {string | undefined} */
     this.place = props()?.place; // where the layout puts this copy; unset in other layouts
-    this.follows = this.place === "sidebar"; // a close-up that follows the action
-    /** @type {Camera | null} */
-    this.camera = null;
+    this.whole = this.place === "sidebar"; // all of the room in view, however small
     /** @type {Characters} */
     this.chars = new Map();
     /** @type {Person[]} */
@@ -99,7 +96,6 @@ export default class Hawkthorne extends View {
     if (this.timer) { this.timer.cancel(); this.timer = null; }
     this.chars.clear();
     this.drawn.clear();
-    this.camera = null;
     this.people = [];
     this.rave = { count: 0, until: 0 };
     this.scene = newScene(Date.now());
@@ -109,14 +105,7 @@ export default class Hawkthorne extends View {
   /** The size of the pane, or a guess until it is known.
    *  @type {() => [number, number]} */
   size() {
-    return [this.pw ?? (this.follows ? 268 : 900), this.ph ?? (this.follows ? 150 : 280)];
-  }
-
-  /** Where the close-up should look now.
-   *  @type {(now: number) => Camera} */
-  look(now) {
-    const [w, h] = this.size();
-    return aim(this.camera, [...this.chars.values()], w / closeScale(h), now);
+    return [this.pw ?? (this.whole ? 268 : 900), this.ph ?? (this.whole ? 130 : 280)];
   }
 
   /** The pose on show: a rave pulls every idle and done character into the dance.
@@ -130,7 +119,7 @@ export default class Hawkthorne extends View {
    *  thrown balls and staged-activity steps. Unchanged = no redraw.
    *  @type {(now: number) => string} */
   signature(now) {
-    let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}${this.follows ? `${Math.round(this.look(now).x)};` : ""}`;
+    let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}`;
     if (isChristmas(now)) s += "christmas;";
     if (isDarkest(this.people, now) !== this.darkest) s += "timeline;";
     for (const a of this.people) {
@@ -285,13 +274,12 @@ export default class Hawkthorne extends View {
 
     const [w, h] = this.size();
     // no room for a picture in a folded sidebar, but its faces still need the cast
-    if (this.follows && w < RAIL) { this.tick(cx, false); return this.root(t.chrome); }
+    if (this.whole && w < RAIL) { this.tick(cx, false); return this.root(t.chrome); }
 
     const partying = raving(this.rave, people.filter((p) => p.status === "done").length, now);
 
-    const s = this.follows ? closeScale(h) : fitScale(w, h); // fills the pane's width unless that would crop a blocked "!"
-    const camera = this.camera = this.follows ? this.look(now) : null;
-    const offX = Math.round(camera && w < ROOM.w * s ? w / 2 - camera.x * s : (w - ROOM.w * s) / 2);
+    const s = this.whole ? wholeScale(w, h) : fitScale(w, h); // a strip fills the pane's width unless that would crop a blocked "!"
+    const offX = Math.round((w - ROOM.w * s) / 2);
     const offY = Math.round(h - ROOM.h * s); // bottom-anchored: a short pane crops the wall, never the floor
     const wanted = people.map((a) => {
       const c = /** @type {Character} */ (this.chars.get(a.address));
@@ -299,7 +287,7 @@ export default class Hawkthorne extends View {
       return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
     });
     /** @type {Set<string>} */
-    const shown = !this.follows && h < 200 ? new Set() : named(wanted);
+    const shown = !this.whole && h < 200 ? new Set() : named(wanted);
     const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
 
     /** @type {Person[]} */
@@ -370,7 +358,6 @@ export default class Hawkthorne extends View {
       : [];
 
     const room = div().id("room").absolute().left(offX).top(offY).w(Math.round(ROOM.w * s)).h(Math.round(ROOM.h * s))
-      .transition("left", { duration: Math.max(16, camera ? camera.since + SLIDE - now : 0), easing: "linear" })
       .children(roomBack(s, this.scene.open, isChristmas(now)))
       .children(front.map((f) => f.el))
       .children(thrown)
@@ -381,7 +368,7 @@ export default class Hawkthorne extends View {
     // change, and it is what makes idle decisions and chats fire on time
     this.tick(cx, this.live && !checking() && people.length > 0);
 
-    return this.root(t.canvas).child(room);
+    return this.root(this.whole ? t.chrome : t.canvas).child(room);
   }
 
   /** The pane itself, which keeps track of its size and the keyboard.

@@ -12,7 +12,7 @@
     "room": {
       "kind": "choice",
       "label": "Study Room",
-      "description": "Where the Study Room is. The sidebar has a close-up that follows the action.",
+      "description": "Where the Study Room is. In the sidebar, drag the edge to size it.",
       "default": "bottom",
       "choices": [
         { "value": "top", "label": "Top" },
@@ -64,7 +64,7 @@
               "id": "study-side",
               "type": "block",
               "hidden": true,
-              "size": { "px": 150 },
+              "size": { "px": 130 },
               "min": 110,
               "max": 336,
               "content": { "mod": "hawkthorne", "props": { "place": "sidebar" } }

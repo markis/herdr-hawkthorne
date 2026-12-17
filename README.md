@@ -52,9 +52,8 @@ hawkthorne.demo` toggles demo mode, which also runs on its own
 whenever no live agents exist.
 
 In the Hawkthorne layout, Settings → Look → **Study Room** moves the room: below
-the terminals, above them, or into the sidebar. There it is a close-up that
-moves to whoever matters most: blocked agents first, then celebrations, then the
-workers.
+the terminals, above them, or into the sidebar. There you always see the whole
+room: drag the sidebar's edge to make it larger or smaller.
 
 ## Repo layout
 
@@ -65,8 +64,8 @@ it from scratch, and `preview.png` shows it.
 - `mods/hawkthorne/` — the Study Room: the mod's source, which `install.sh`
   syncs into `~/.config/herdr-app/mods/hawkthorne/`
 - `layouts/hawkthorne.json` — the layout: the default Herdr window (sidebar +
-  tab bar) with the Study Room as a strip below or above the terminals, or as a
-  close-up in the sidebar
+  tab bar) with the Study Room as a strip below or above the terminals, or
+  whole in the sidebar
 - `themes/hawkthorne.json` — the layout's colours, taken from the room art
 - `mods/hawkthorne-agents/` and `mods/hawkthorne-tabs/` — lightly patched copies
   of Herdr's own sidebar and tab bar, for those who copy the folders by hand.

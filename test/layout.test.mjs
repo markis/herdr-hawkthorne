@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOM, fitScale, closeScale } from "../mods/hawkthorne/room.js";
+import { ROOM, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
 
 const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layouts/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
@@ -35,9 +35,9 @@ test("each choice shows one Study Room, which knows where it is", () => {
   }
 });
 
-test("the close-up starts out at the game's own size, and is never taller than the room", () => {
-  const { min, max, size } = node("study-side");
-  assert.equal(closeScale(size.px), 1);
+test("the sidebar's panel starts out just tall enough for the whole room", () => {
+  const { min, max, size } = node("study-side"), tall = ROOM.h * wholeScale(node("sidebar").size.px, max);
+  assert.ok(size.px >= tall && size.px - tall < 2);
   assert.ok(min < size.px && size.px < max && max <= ROOM.h);
 });
 
