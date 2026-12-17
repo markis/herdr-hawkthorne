@@ -116,7 +116,7 @@ test("a napper is drawn lying down, with nothing above them but a hat", async ()
     for (const [c, r] of Object.values(poses.dead).flatMap((t) => t.frames)) {
       const img = readPng(join(assets, `characters/${name}/${c}_${r}.png`));
       const top = [...Array(img.height).keys()].find((y) => [...Array(img.width).keys()].some((x) => px(img, x, y)[3]));
-      assert.ok(img.height - 1 - top <= (name.endsWith("-potion") ? 34 : 27), `${name} ${c},${r} is ${img.height - 1 - top}px tall`);
+      assert.ok(img.height - 1 - top <= (name.includes("-") ? 34 : 27), `${name} ${c},${r} is ${img.height - 1 - top}px tall`);
     }
   }
 });

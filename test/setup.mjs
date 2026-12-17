@@ -1,8 +1,13 @@
 // Preload for `node --test`: stubs the host modules and generated assets the mod imports.
 import { registerHooks } from "node:module";
 
+// the tests' clocks start at 0, which is in December west of Greenwich
+process.env.TZ = "UTC";
+
 const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
   "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
+
+const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...CAST.slice(0, 7).map(([k]) => `${k}-christmas`)];
 
 const side = (n, fps) => ({ frames: Array.from({ length: n }, (_, i) => [i + 1, 1]), fps });
 const pose = (n, fps) => ({ left: side(n, fps), right: side(n, fps) });
@@ -45,7 +50,7 @@ const HERDR = `
 const STUBS = {
   "gpui-kit": GPUI,
   "herdr": HERDR,
-  "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const HEIGHTS = ${JSON.stringify(Object.fromEntries(CAST.flatMap(([k], i) => [[k, 33 + i], [`${k}-potion`, 40 + i]])))}; export const CHARS = ${JSON.stringify(Object.fromEntries(CAST.flatMap(([k]) => [[k, POSES], [`${k}-potion`, POSES]])))};`,
+  "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const HEIGHTS = ${JSON.stringify(Object.fromEntries(SHEETS.map((k, i) => [k, 33 + i])))}; export const CHARS = ${JSON.stringify(Object.fromEntries(SHEETS.map((k) => [k, POSES])))};`,
 };
 
 registerHooks({

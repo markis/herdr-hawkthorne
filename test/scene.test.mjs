@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACTS, direct, start } from "../mod/acts.js";
-import { looks, onFurniture, plan, poseFor, speech } from "../mod/fsm.js";
+import { onFurniture, plan, poseFor, speech } from "../mod/fsm.js";
+import { looks } from "../mod/looks.js";
 import { CHASE_SPOT, COUCH_SPOTS, PAINTING_SPOT, PASSAGE_SPOT } from "../mod/room.js";
 import { advance, monkeyAt, newScene } from "../mod/scene.js";
 
@@ -239,15 +240,15 @@ test("passage: about half come back changed, for a few minutes, through any chan
     r.run(20_000 + i * i * 300);
     assert.ok(r.run(60_000, () => start("passage", { chars: r.chars, scene: r.scene, now: r.now, demo: false }) && "stop"));
     const [c] = players(r);
-    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c), c.char); return !c.act && "stop"; });
-    if (looks(c) === c.char) continue;
+    r.run(60_000, () => { if (c.hidden) assert.equal(looks(c, r.now), c.char); return !c.act && "stop"; });
+    if (looks(c, r.now) === c.char) continue;
     changed++;
-    assert.equal(looks(c), `${c.char}-potion`);
+    assert.equal(looks(c, r.now), `${c.char}-potion`);
     r.list.find((a) => a.address === c.addr).status = "working";
     r.run(2 * MINUTE);
-    assert.equal(looks(c), `${c.char}-potion`);
+    assert.equal(looks(c, r.now), `${c.char}-potion`);
     r.run(2 * MINUTE);
-    assert.equal(looks(c), c.char, "it wears off");
+    assert.equal(looks(c, r.now), c.char, "it wears off");
   }
   assert.ok(changed >= 10 && changed <= 30, `${changed} of 40`);
 });
