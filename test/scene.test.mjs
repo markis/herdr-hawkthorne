@@ -70,6 +70,17 @@ for (const name of Object.keys(ACTS)) {
   });
 }
 
+test("an act ends even if the window is hidden in the middle of it, when nothing ticks", () => {
+  for (const name of Object.keys(ACTS)) {
+    for (let after = 200; after < 24_000; after += 1400) {
+      const r = playing(name);
+      r.run(after);
+      r.now += 10 * MINUTE;
+      assert.ok(r.run(90_000, () => r.scene.act === null && "stop"), `${name} is stuck, hidden after ${after} ms`);
+    }
+  }
+});
+
 test("only the idle play, and an act needs enough of them", () => {
   const r = room(6, "working");
   r.run(90 * MINUTE, () => assert.equal(players(r).length, 0));

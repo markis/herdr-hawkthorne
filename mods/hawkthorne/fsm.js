@@ -554,7 +554,7 @@ export function plan(chars, list, now) {
       if (up) c.next += startLeg(c, up, "stand", now).t1 - now; // wake up: free the cushion
     }
     if (a.status === "idle" && !c.leg && c.phase !== "chat" && c.phase !== "spar" &&
-        c.phase !== "ball" && now >= c.next) idleDecision(chars, c, now);
+        c.phase !== "ball" && c.phase !== "act" && now >= c.next) idleDecision(chars, c, now);
     if (a.status === "done" && c.phase === "dance" && now >= c.doneAt) c.phase = "stand";
   }
   // after every status change is in, so a table freed this round is seen whatever the list order
