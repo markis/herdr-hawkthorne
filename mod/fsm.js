@@ -354,7 +354,7 @@ function idleDecision(chars, c, now) {
         break;
       }
       case "nap": {
-        // a couch cushion first (claimed so nobody piles on), the floor otherwise
+        // on a couch cushion, claimed so nobody piles on
         const used = taken(chars, c, "couch");
         for (let i = 0; i < CUSHIONS.length; i++) {
           if (used.has(i) || !clear(chars, c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap")) continue;
@@ -362,8 +362,6 @@ function idleDecision(chars, c, now) {
           startLeg(c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap", now, true); // hop up onto it
           return;
         }
-        const spot = freeSpot(chars, c, "nap", false);
-        if (spot) { startLeg(c, spot, "nap", now); return; }
         break;
       }
       case "board": {

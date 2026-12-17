@@ -13,8 +13,8 @@ Your live Herdr agents as *Community* characters in the pixel-art style of
 - **done** — dances for a few seconds, after finding room if it was at a table.
   The third agent to finish sets off a nine-second rave
 - **idle** — wanders, chats (now and then with a line from the show), spars,
-  studies the wall, mopes, throws paper at the trash can, or naps, on a couch if
-  one is free
+  studies the wall, mopes, throws paper at the trash can, or naps on a couch,
+  if one is free
 - Every four to nine minutes, the idle put on an act: the secret passage
   behind the crooked painting, the monkey that steals a spoon off the table,
   the floor is lava, a crawl through the vent, hide and seek, Troy and Abed's
