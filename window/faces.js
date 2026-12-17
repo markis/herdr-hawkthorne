@@ -10,7 +10,7 @@ const SIZE = 22;
 /** An agent's face with its program's icon in the corner; just the icon if nobody plays it.
  *  @type {(address: string, icon: NativeElement | null) => NativeElement | null} */
 export function portrait(address, icon) {
-  const cast = /** @type {Record<string, string> | undefined} */ (shared("hawkthorne.cast")), who = cast?.[address];
+  const cast = /** @type {Record<string, string> | null} */ (shared("hawkthorne.cast")), who = cast?.[address];
   if (!who) return icon;
   return div().relative().size(SIZE).flex_none()
     .child(div().size(SIZE).overflow_hidden()
