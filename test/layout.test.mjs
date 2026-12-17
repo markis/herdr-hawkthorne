@@ -40,3 +40,8 @@ test("the close-up starts out at the game's own size, and is never taller than t
   assert.equal(closeScale(size.px), 1);
   assert.ok(min < size.px && size.px < max && max <= ROOM.h);
 });
+
+test("Herdr doesn't dock the room into whichever layout is open when it is installed", () => {
+  const mod = JSON.parse(readFileSync(join(import.meta.dirname, "../mod/mod.json"), "utf8"));
+  assert.equal(mod.place, "none");
+});

@@ -46,11 +46,12 @@ next one that frees up.
 
 ## Using it
 
-The mod docks as a bottom strip in any layout (`mod.json: place "bottom"`).
+The room shows only in layouts that have it (`mod.json: place "none"`). To add
+it to one of yours, put in a block with `"content": { "mod": "hawkthorne" }`.
 The dedicated layout, **Hawkthorne**, is a copy of the default Herdr window with
 the room as a strip under the terminals, its own colours, and each agent's
-character in the Agents list. Open it via Settings → Layouts → **Hawkthorne**, or
-`herdr-app do layout.switch '{"name":"hawkthorne"}'`.
+character in the Agents list. Open it via Settings → Layouts → **Hawkthorne**,
+or `herdr-app do layout.switch '{"name":"hawkthorne"}'`.
 
 - **Move the room** with Settings → Look → **Study Room**: *Bottom*, *Top*, or
   *Sidebar*, a close-up that follows the action. The room starts afresh in its new

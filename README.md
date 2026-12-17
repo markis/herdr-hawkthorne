@@ -82,7 +82,11 @@ fetch the game (about 180 MB on disk).
 
 ```sh
 ./install.sh          # code + layout + regenerate assets + herdr-app check
+herdr-app do layout.switch '{"name":"hawkthorne"}'  # open the layout
 ```
+
+The Study Room shows only in the Hawkthorne layout, and in any of your own that
+you add it to.
 
 herdr-app hot-reloads the mod on every file save, so editing files directly
 in `~/.config/herdr-app/mods/hawkthorne/` gives instant feedback;
