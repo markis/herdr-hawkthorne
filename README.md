@@ -1,15 +1,32 @@
 # Hawkthorne
 
-Your live Herdr agents as *Community* characters in the pixel-art style of
-*Journey to the Center of Hawkthorne*, hanging out in Greendale's Study Room F.
-A [herdr-app](https://herdr.dev) mod, named after the game but not the game
-itself.
+**Watch your AI agents work, or descend into the darkest timeline, in
+Greendale's Study Room F.**
 
-![Study Room F: Jeff stands at the study table under a red exclamation mark, with Abed and Shirley beside him. Troy has straightened the crooked painting, which opened the secret passage, and Britta, Annie and Pierce are by the couches](docs/screenshot.png)
+Hawkthorne is a [Herdr](https://herdr.dev) layout that turns your live agents
+into pixel-art *Community* characters. Working agents take a place at the study
+table, and one that needs you hops under a red `!`. Three that finish together
+start a rave. Idle ones play the floor is lava or chase a monkey that steals
+spoons. Leave an agent blocked for twenty minutes and the room turns evil.
 
-*Demo mode. Artwork © [Project
+![Agents work at the study table while a monkey steals a spoon. A click on Jeff, under a red exclamation mark, opens his terminal. Then everyone dances, and at last the room goes dark and the others turn evil](docs/demo.gif)
+
+*Staged with made-up agents. Artwork © [Project
 Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey) contributors, CC
-BY-NC.*
+BY-NC. The mod is named after their game, but is not the game itself.*
+
+## Try it
+
+You need Herdr, Git and Node. The installer fetches the game's art, about 180 MB.
+
+```sh
+git clone https://github.com/markis/herdr-hawkthorne
+cd herdr-hawkthorne
+./install.sh
+herdr-app do layout.switch '{"name":"hawkthorne"}'
+```
+
+No agents running? The study group shows up anyway, as a demo.
 
 ## What it is
 
@@ -155,7 +172,7 @@ The code in this repo is under the [MIT License](LICENSE). That does not cover
 the game's art, or `mods/hawkthorne-agents` and `mods/hawkthorne-tabs` apart
 from `faces.js`: those are copies of Herdr's own mods, and remain Herdr's.
 
-Apart from the screenshot above and `preview.png`, none of that art is in this
+Apart from `docs/demo.gif` and `preview.png`, none of that art is in this
 repo. It comes from the submodule, and the tools bake it on your machine. It is
 © Project Hawkthorne contributors and **CC BY-NC**: non-commercial use only,
 with credit. That also covers the baked files in your mods folder and any
