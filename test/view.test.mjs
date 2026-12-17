@@ -496,12 +496,24 @@ test("in the sidebar a spoken line is only dots", () => {
   assert.ok(!labels(r.tree).includes("Six seasons"));
 });
 
-test("a small character is still easy to click", () => {
+test("at a full table, pointing at someone picks them as surely as in the strip", () => {
+  const mistaken = (options) => {
+    const names = ["a", "b", "c", "d", "e", "f"], r = room(Object.fromEntries(names.map((n) => [n, "working"])), options);
+    r.run(20_000);
+    const boxes = [...elements(r.tree)].filter((el) => prop(el, "id")?.startsWith("u-")).map((el) => {
+      const id = prop(el, "id").slice(2), hit = byId(el, `hit-${id}`), [x, y] = [prop(el, "left"), prop(el, "top")];
+      return { id, x, y, left: x + prop(hit, "left"), top: y + prop(hit, "top"), w: prop(hit, "w"), h: prop(hit, "h") };
+    });
+    const picked = (x, y) => boxes.findLast((b) => x >= b.left && x < b.left + b.w && y >= b.top && y < b.top + b.h)?.id;
+    return boxes.filter((b) => picked(b.x, b.y - b.h / 2) !== b.id).length;
+  };
+  assert.ok(mistaken(SIDEBAR) <= mistaken({ size: [696, 336] }), `${mistaken(SIDEBAR)} mistaken`);
+});
+
+test("clicking a small character goes to its agent, and hovering names it", () => {
   const r = room({ a: "working" }, SIDEBAR);
   r.run(15_000);
-  const hit = byId(r.tree, "hit-a"), [w, h] = [prop(hit, "w"), prop(hit, "h")];
-  assert.ok(w >= 24 && h >= 24);
-  assert.deepEqual([prop(hit, "left"), prop(hit, "top")], [-w / 2, -h]);
+  const hit = byId(r.tree, "hit-a");
   assert.match(prop(hit, "tooltip"), /^a · /);
   prop(hit, "on_click")();
   assert.deepEqual(globalThis.herdr.ran, [["agent.focus", { terminal: "a" }]]);

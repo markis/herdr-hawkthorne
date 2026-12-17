@@ -218,7 +218,7 @@ export default class Hawkthorne extends View {
           .child(div().text_size(Math.max(9, P(9))).text_color(t.muted).whitespace_nowrap().child(label))));
     }
     if (c.leaving) return el; // no pane left to focus
-    const who = DISPLAY[c.char], reach = Math.max(24, P(48));
+    const who = DISPLAY[c.char], reach = P(48); // no larger: neighbours at the table are close
     el = el.child(div().id(`hit-${a.address}`).absolute().left(-reach / 2).top(-reach).w(reach).h(reach).cursor_pointer()
       .on_mouse_down("left", stop)
       .tooltip(`${a.title ?? a.address} · ${who} · ${a.status}${a.program?.name ? ` · ${a.program.name}` : ""}`)
