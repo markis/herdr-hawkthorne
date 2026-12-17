@@ -133,3 +133,10 @@ export function fitScale(w, h) {
   const r = Math.round(s);
   return r <= cap && Math.abs(s - r) <= 0.12 ? r : s;
 }
+
+// Herdr's own sidebar folds to a rail below this width.
+export const RAIL = 160;
+
+/** The scale of the close-up in the sidebar: the game's own size, under the same cap.
+ *  @type {(h: number) => number} */
+export const closeScale = (h) => Math.min(1, h / BANG_CLEARANCE);

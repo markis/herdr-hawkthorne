@@ -144,6 +144,9 @@ interface Scene {
   chase: boolean;
 }
 
+/** Where the close-up looks: the middle of its view in design px, what drew it there, and since when. */
+interface Camera { x: number; draw: number; since: number }
+
 type MonkeyMove = "look" | "leap" | "run" | "gloat";
 interface Monkey {
   step: number;

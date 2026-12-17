@@ -84,6 +84,8 @@ declare module "herdr" {
   export function agents(): AgentInfo[];
   export function terminals(): Record<string, unknown>[];
   export function theme(): Record<string, string>;
+  export function props(): { place?: string } | null;
+  export function layoutOptions(): Record<string, boolean | string>;
   export function window(): { visible: boolean } | null;
   export function checking(): boolean;
   export function run(name: string, args?: Record<string, unknown>): null;

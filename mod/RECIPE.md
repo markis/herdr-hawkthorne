@@ -44,7 +44,11 @@ the room as a strip under the terminals, its own colours, and each agent's
 character in the Agents list. Open it via Settings → Layouts → **Hawkthorne**, or
 `herdr-app do layout.switch '{"name":"hawkthorne"}'`.
 
-- **Drag the edge** above the strip to resize it, from 160 to 640px
+- **Move the room** with Settings → Look → **Study Room**: *Bottom*, *Top*, or
+  *Sidebar*, a close-up that follows the action. The room starts afresh in its new
+  place, with the same cast
+- **Drag the edge** between the strip and the terminals to resize it, from 160 to
+  640px; the close-up goes from 110 to 336px
 - **Click a character** to focus that agent's pane, or to peek at a helper that
   has none
 - **Hover** for the agent's title, character and status
@@ -73,6 +77,8 @@ character in the Agents list. Open it via Settings → Layouts → **Hawkthorne*
 - `fsm.js` — what each character does: claiming places and couches, walking
   around the furniture (native left/top transitions, the world-of-codecraft
   pattern), keeping clear of each other, and picking something to do when idle
+- `camera.js` — where the close-up looks: at the blocked, else the celebrating,
+  the working, an act, or the idle ones; wherever most of them fit in view
 - `phrases.js` — what they say in chats; add lines here
 - `acts.js` — the acts, each a short script per player, and the director who
   puts them on one at a time; add acts here
@@ -94,6 +100,9 @@ something on show changes. Worth knowing:
   to a whole multiple (1×–3×) when within 12% of one so pixels stay square;
   otherwise it scales fractionally to the exact width. A short pane crops the
   wall, never the floor (bottom-anchored).
+- Places: the layout has a copy of the mod for each place, and its `room` option
+  hides all but one. Herdr keeps hidden copies alive, so each compares its `place`
+  prop with the option and stops when it is not the chosen one.
 - Frame swapping: stacked images with `.opacity(i === k ? 1 : 0)`.
 
 To rebuild the assets, run `./install.sh` in the project's repository.

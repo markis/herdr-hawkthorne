@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROOM, SEATS, fitScale } from "../mod/room.js";
+import { ROOM, SEATS, fitScale, closeScale } from "../mod/room.js";
 
 const BANG = 78; // design px from the feet to the top of the "!" bob
 
@@ -37,4 +37,11 @@ test("scale stays between 1x and 3x", () => {
   assert.equal(fitScale(4000, 60), 1);
   assert.equal(fitScale(200, 900), 1);
   assert.equal(fitScale(9000, 5000), 3);
+});
+
+test("the close-up keeps the table workers' ! in it at every height", () => {
+  for (let h = 110; h <= 336; h++) {
+    const s = closeScale(h);
+    assert.ok(h - ROOM.h * s + (SEATS[0].y - BANG) * s >= 0, `cropped at ${h}px`);
+  }
 });

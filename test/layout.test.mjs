@@ -2,20 +2,41 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOM, fitScale } from "../mod/room.js";
+import { ROOM, fitScale, closeScale } from "../mod/room.js";
 
 const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layout/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
+const node = (id) => parentOf(id).children.find((c) => c.id === id);
 
 test("only the edge between the terminals and the Study Room can be dragged", () => {
   const split = parentOf("study-row");
   assert.notEqual(split.resizable, false);
-  assert.deepEqual(split.children.map((c) => c.id), ["work-body", "study-row"]);
+  assert.deepEqual(split.children.map((c) => c.id), ["study-top", "work-body", "study-row"]);
   assert.equal(parentOf("tabs").resizable, false);
 });
 
 test("the tallest strip is no taller than the room at a typical width", () => {
-  const { min, max, size } = parentOf("study-row").children[1];
-  assert.ok(min < size.px && size.px < max);
-  assert.ok(max <= ROOM.h * fitScale(1325, max));
+  for (const id of ["study-top", "study-row"]) {
+    const { min, max, size } = node(id);
+    assert.ok(min < size.px && size.px < max);
+    assert.ok(max <= ROOM.h * fitScale(1325, max));
+  }
+});
+
+test("each choice shows one Study Room, which knows where it is", () => {
+  const { room } = layout.options;
+  const rows = { top: "study-top", bottom: "study-row", sidebar: "study-side" };
+  const placeIn = (n) => n.content?.props.place ?? n.children.map((c) => c.content || c.children?.length ? placeIn(c) : null).find(Boolean);
+  assert.deepEqual(room.choices.map((c) => c.value), Object.keys(rows));
+  for (const { value } of room.choices) {
+    const shown = Object.values(rows).filter((id) => !(room.set[value]?.[id]?.hidden ?? node(id).hidden ?? false));
+    assert.deepEqual(shown, [rows[value]]);
+    assert.equal(placeIn(node(rows[value])), value);
+  }
+});
+
+test("the close-up starts out at the game's own size, and is never taller than the room", () => {
+  const { min, max, size } = node("study-side");
+  assert.equal(closeScale(size.px), 1);
+  assert.ok(min < size.px && size.px < max && max <= ROOM.h);
 });
