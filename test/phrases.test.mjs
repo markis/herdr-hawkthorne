@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAST } from "../mod/assets/characters/data.js";
-import { plan, speech } from "../mod/fsm.js";
-import { EXCHANGES, LINES, script } from "../mod/phrases.js";
+import { CAST } from "../mods/hawkthorne/assets/characters/data.js";
+import { plan, speech } from "../mods/hawkthorne/fsm.js";
+import { EXCHANGES, LINES, script } from "../mods/hawkthorne/phrases.js";
 
 const everyLine = [...Object.values(LINES).flat(), ...EXCHANGES.flatMap((e) => [e.line, e.reply])];
 

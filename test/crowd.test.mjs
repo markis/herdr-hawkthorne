@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newChar, plan } from "../mod/fsm.js";
-import { CUSHIONS, DOOR, ROOM, SEATS } from "../mod/room.js";
+import { newChar, plan } from "../mods/hawkthorne/fsm.js";
+import { CUSHIONS, DOOR, ROOM, SEATS } from "../mods/hawkthorne/room.js";
 
 const TICK = 100;
 const agents = (n, status, seed = 0) => Array.from({ length: n }, (_, i) => ({ address: `s${seed}t${i * 3}`, status }));

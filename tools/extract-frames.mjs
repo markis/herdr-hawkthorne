@@ -26,7 +26,7 @@ const NAMES = {
 };
 /** @type {Name[]} */
 const CAST = /** @type {Name[]} */ (Object.keys(NAMES));
-// What they can wear (see mod/looks.js), by the game's name for it. A potion
+// What they can wear (see mods/hawkthorne/looks.js), by the game's name for it. A potion
 // turns everyone into something; the rest is only for those the game dressed up.
 /** @type {{ potion: Record<Name, string> } & Record<string, Partial<Record<Name, string>>>} */
 const COSTUMES = {
@@ -40,7 +40,7 @@ const COSTUMES = {
   },
   // for the darkest timeline
   evil: { jeff: "darkest", britta: "dark", abed: "evil", troy: "evil", shirley: "dark", chang: "evil" },
-  // the rest of the Dean's wardrobe (see OUTFITS in mod/acts.js)
+  // the rest of the Dean's wardrobe (see OUTFITS in mods/hawkthorne/acts.js)
   bee: { dean: "bee" }, conductor: { dean: "conductor" }, devil: { dean: "devil" }, construction: { dean: "construction" },
   mardigras: { dean: "mardigras" }, cowboy: { dean: "cowboy" },
 };

@@ -1,4 +1,4 @@
-// Where the game's art and data live: the hawkthorne-journey submodule.
+// Where the game's art and data live: vendor/hawkthorne-journey (see build-art.sh).
 
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const GAME = join(dirname(dirname(fileURLToPath(import.meta.url))), "vendor/hawkthorne-journey/src");
 if (!existsSync(GAME)) {
-  console.error("The game's art is missing. Fetch it with:\n  git submodule update --init");
+  console.error("The game's art is missing. Fetch it and build the images with:\n  sh tools/build-art.sh");
   process.exit(1);
 }
 

@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOM, fitScale, closeScale } from "../mod/room.js";
+import { ROOM, fitScale, closeScale } from "../mods/hawkthorne/room.js";
 
-const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layout/hawkthorne.json"), "utf8"));
+const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layouts/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
 const node = (id) => parentOf(id).children.find((c) => c.id === id);
 
@@ -42,6 +42,6 @@ test("the close-up starts out at the game's own size, and is never taller than t
 });
 
 test("Herdr doesn't dock the room into whichever layout is open when it is installed", () => {
-  const mod = JSON.parse(readFileSync(join(import.meta.dirname, "../mod/mod.json"), "utf8"));
+  const mod = JSON.parse(readFileSync(join(import.meta.dirname, "../mods/hawkthorne/mod.json"), "utf8"));
   assert.equal(mod.place, "none");
 });

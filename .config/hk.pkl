@@ -3,22 +3,25 @@
 amends "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Config.pkl"
 import "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Builtins.pkl"
 
+// Herdr's own code, lightly patched; only faces.js beside it is ours
+local herdrs = List("mods/hawkthorne-agents/{agents,main,menus,sidebar,spaces}.js", "mods/hawkthorne-agents/mod.json", "mods/hawkthorne-tabs/*")
+
 local linters = new Mapping {
-  ["oxlint"] = Builtins.ox_lint
+  ["oxlint"] = (Builtins.ox_lint) { exclude = herdrs }
   ["shellcheck"] = Builtins.shellcheck
   ["shfmt"] = Builtins.shfmt
   ["markdownlint"] = Builtins.markdown_lint
-  ["typos"] = Builtins.typos
-  ["editorconfig-checker"] = Builtins.editorconfig_checker
+  ["typos"] = (Builtins.typos) { exclude = herdrs }
+  ["editorconfig-checker"] = (Builtins.editorconfig_checker) { exclude = herdrs }
   ["actionlint"] = Builtins.actionlint
   // the types in the comments; it always checks the whole project
   ["tsc"] {
-    glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
+    glob = List("mods/hawkthorne/*.js", "mods/hawkthorne-agents/faces.js", "types/**/*.d.ts", "tsconfig.json")
     check = "tsc"
   }
   // no "any", written or inferred
   ["type-coverage"] {
-    glob = List("mod/**/*.js", "window/**/*.js", "types/**/*.d.ts", "tsconfig.json")
+    glob = List("mods/hawkthorne/*.js", "mods/hawkthorne-agents/faces.js", "types/**/*.d.ts", "tsconfig.json")
     check = "type-coverage -p . --strict --detail --at-least 100"
   }
   // both for tools/, with Node's types linked to where TypeScript looks for them

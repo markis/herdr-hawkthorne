@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { everyone } from "../mod/people.js";
+import { everyone } from "../mods/hawkthorne/people.js";
 
 const term = (address, more) => ({ address, state: "live", status: "working", parent: null, name: null, title: "", ...more });
 const family = [

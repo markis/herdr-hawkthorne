@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isChristmas, isDarkest, looks } from "../mod/looks.js";
+import { isChristmas, isDarkest, looks } from "../mods/hawkthorne/looks.js";
 
 const on = (month, day, hour = 12) => new Date(2026, month - 1, day, hour).getTime();
 const wears = (char, now, costume = null, status = "idle", darkest = false) => looks({ char, costume, status }, now, darkest);

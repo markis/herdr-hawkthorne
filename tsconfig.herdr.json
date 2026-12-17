@@ -4,5 +4,5 @@
     "paths": { "herdr": ["${configDir}/.herdr-types/herdr.d.ts"] },
     "skipLibCheck": true
   },
-  "include": ["types/hawkthorne.d.ts", ".herdr-types/gpui-kit.d.ts", "mod/*.js", "window/*.js"]
+  "include": ["types/hawkthorne.d.ts", ".herdr-types/gpui-kit.d.ts", "mods/hawkthorne/*.js", "mods/hawkthorne-agents/faces.js"]
 }

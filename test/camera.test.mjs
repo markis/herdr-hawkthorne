@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aim } from "../mod/camera.js";
-import { ROOM, SEATS } from "../mod/room.js";
+import { aim } from "../mods/hawkthorne/camera.js";
+import { ROOM, SEATS } from "../mods/hawkthorne/room.js";
 
 const WIDE = 295;
 const char = (status, x, more = {}) => ({ status, at: [x, 320], leg: null, path: null, phase: "stand", after: "stand", act: null, hidden: false, ...more });

@@ -12,5 +12,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true
   },
-  "include": ["types", "mod/*.js", "window/*.js"]
+  "include": ["types", "mods/hawkthorne/*.js", "mods/hawkthorne-agents/faces.js"]
 }

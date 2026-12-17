@@ -13,9 +13,8 @@ game by Project Hawkthorne contributors (<https://projecthawkthorne.com/>).
   and `src/characters/*.json`; the room layout comes from `src/maps/studyroom.tmx`.
 - The game's code is MIT licensed; this mod does not copy game code.
 
-Frame extraction and room baking scripts live in the project repository
-(`tools/extract-frames.mjs`, `tools/bake-room.mjs`) so the assets here can be
-regenerated from the upstream sources at any time.
+The art is not distributed with this mod. The scripts in the `tools` folder of
+its repository fetch the game and build `assets/` from it on your own computer.
 
 No affiliation with, or endorsement by, NBCUniversal, Sony Pictures
 Television, the cast or creators of *Community* is implied.

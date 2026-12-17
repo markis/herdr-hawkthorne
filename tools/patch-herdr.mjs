@@ -1,5 +1,6 @@
 // Builds the layout's sidebar and tab bar by patching the installed Herdr's
-// own mods. Run it again after a Herdr update.
+// own mods. Run it again after a Herdr update, and then `mise run copy-herdr-mods`
+// to bring the copies in mods/ up to date.
 
 import { cpSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -11,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
  * @property {string} name what it is called then
  * @property {string} from Herdr's own mod
  * @property {string} file the file to patch
- * @property {string[]} add files from window/ to put beside it
+ * @property {string[]} add our own files, from mods/<name>/, to put beside it
  * @property {[find: string, put: string][]} patches
  */
 
@@ -57,7 +58,7 @@ function build(mods) {
     const tmp = join(mods, `.${name}`), to = join(mods, name);
     rmSync(tmp, { recursive: true, force: true });
     cpSync(join(mods, from), tmp, { recursive: true, filter: (path) => !GENERATED.test(path) });
-    for (const extra of add) cpSync(join(ROOT, "window", extra), join(tmp, extra));
+    for (const extra of add) cpSync(join(ROOT, "mods", name, extra), join(tmp, extra));
     writeFileSync(join(tmp, file), text);
     rmSync(to, { recursive: true, force: true });
     renameSync(tmp, to);

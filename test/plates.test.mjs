@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLATE, named, plateAt } from "../mod/plates.js";
-import { BANG_TOP, ROOM, SEATS, WANDER } from "../mod/room.js";
+import { PLATE, named, plateAt } from "../mods/hawkthorne/plates.js";
+import { BANG_TOP, ROOM, SEATS, WANDER } from "../mods/hawkthorne/room.js";
 
 const at = (id, status, x, y, seat) => ({ id, status, plate: plateAt(status, x, y, seat) });
 const seated = (status) => SEATS.map((s, i) => at(`w${i}`, status, s.x, s.y, s));

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAST } from "../mod/assets/characters/data.js";
-import { assignCast } from "../mod/cast.js";
-import { hash, plan } from "../mod/fsm.js";
+import { CAST } from "../mods/hawkthorne/assets/characters/data.js";
+import { assignCast } from "../mods/hawkthorne/cast.js";
+import { hash, plan } from "../mods/hawkthorne/fsm.js";
 
 const N = CAST.length;
 

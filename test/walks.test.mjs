@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newChar, plan, poseFor, startLeg } from "../mod/fsm.js";
-import { COUCH, FURNITURE, SEATS, WANDER } from "../mod/room.js";
+import { newChar, plan, poseFor, startLeg } from "../mods/hawkthorne/fsm.js";
+import { COUCH, FURNITURE, SEATS, WANDER } from "../mods/hawkthorne/room.js";
 
 const TICK = 50;
 const MAX_STEP = (62 * TICK) / 1000 + 0.01; // walking speed × tick
