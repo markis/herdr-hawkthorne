@@ -22,7 +22,7 @@ import { PLATE, named, plateAt } from "./plates.js";
 import { direct } from "./acts.js";
 import { advance, monkeyAt, newScene, puffFrame, sceneKey } from "./scene.js";
 import { onFurniture, plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
-import { looks } from "./looks.js";
+import { isDarkest, looks } from "./looks.js";
 import { demoAgents } from "./demo.js";
 import { SLIDE, aim } from "./camera.js";
 /** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
@@ -61,6 +61,8 @@ export default class Hawkthorne extends View {
     /** @type {Set<string>} */
     this.drawn = new Set(); // who was on show in the last render
     this.waiting = false; // someone has yet to set off
+    /** @type {boolean} */
+    this.darkest = false; // see isDarkest
     this.live = false; // is the window on show?
     /** @type {number | undefined} */
     this.pw = undefined; // the pane's size, once known
@@ -129,13 +131,14 @@ export default class Hawkthorne extends View {
    *  @type {(now: number) => string} */
   signature(now) {
     let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}${this.follows ? `${Math.round(this.look(now).x)};` : ""}`;
+    if (isDarkest(this.people, now) !== this.darkest) s += "timeline;";
     for (const a of this.people) {
       const c = /** @type {Character} */ (this.chars.get(a.address));
       const pose = this.pose(a, c, now);
-      const k = frameAt(looks(c, now), pose, c.dir, now);
+      const k = frameAt(looks(c, now, this.darkest), pose, c.dir, now);
       const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
       const staged = stageDue(c, now);
-      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${looks(c, now)}:${speech(c, now) ?? ""};`;
+      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${looks(c, now, this.darkest)}:${speech(c, now) ?? ""};`;
     }
     return s;
   }
@@ -171,9 +174,9 @@ export default class Hawkthorne extends View {
    *  @type {(a: Person, c: Character, now: number, t: Record<string, Color>, plate: Point | undefined, s: number) => NativeElement} */
   character(a, c, now, t, plate, s) {
     const pose = this.pose(a, c, now);
-    const k = frameAt(looks(c, now), pose, c.dir, now);
+    const k = frameAt(looks(c, now, this.darkest), pose, c.dir, now);
     // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
-    const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[looks(c, now)]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
+    const pos = c.peek ? [c.at[0], COUCH.y - c.peek + HEIGHTS[looks(c, now, this.darkest)]] : !c.leg ? c.at : this.drawn.has(a.address) ? c.leg.to : c.leg.from;
     const dur = c.leg ? Math.max(16, c.leg.t1 - now) : 16;
     /** @type {(v: number) => number} */
     const P = (v) => Math.round(v * s);
@@ -183,25 +186,20 @@ export default class Hawkthorne extends View {
       .transition("left", { duration: dur, easing: "linear" })
       .transition("top", { duration: dur, easing: "linear" });
 
-    let b = body(looks(c, now), pose, c.dir, k, s);
+    let b = body(looks(c, now, this.darkest), pose, c.dir, k, s);
     if (this.live && c.leg?.hop) b = b.loop("top", { from: P(-48), to: P(-60), period: 320 });
     if (this.live && c.phase === "blocked") b = b.loop("top", { from: P(-48), to: P(-53), period: 420 });
     el = el.child(b);
     if (c.prop?.held) el = el.child(propAt(c.prop.name, c.prop.held, s));
 
-    if (a.status === "blocked") {
-      el = el.child(div().absolute().left(P(-8)).top(P(-72)).w(P(16)).h(P(20)).rounded(Math.max(3, P(4))).bg(t.blocked)
-        .flex().items_center().justify_center().text_size(Math.max(11, P(13))).text_color(t.background).child("!")
-        .when(this.live, (e) => e.loop("top", { from: P(-72), to: P(-BANG_TOP), period: 480 }))
-        .when(this.live, (e) => e.loop("opacity", { from: 0.55, to: 1, period: 520 })));
-    }
+    if (a.status === "blocked" && !this.behind(c)) el = el.child(this.bang(t, s));
     const said = speech(c, now);
     if (said) {
       const rows = said === "dots" ? [] : said.split("\n");
       const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
       // a line is wide enough to reach over the partner, so it clears both heads
       const partner = this.chars.get(c.partner ?? "");
-      const head = Math.max(HEIGHTS[looks(c, now)], rows.length && partner ? HEIGHTS[looks(partner, now)] : 0);
+      const head = Math.max(HEIGHTS[looks(c, now, this.darkest)], rows.length && partner ? HEIGHTS[looks(partner, now, this.darkest)] : 0);
       const bubble = div().px(5).h(h).rounded(6)
         .bg(t.popover).border_1().border_color(t.border).flex().flex_col().items_center().justify_center().whitespace_nowrap()
         .text_size(Math.max(9, P(rows.length ? 9 : 10))).line_height(`${Math.max(11, P(10))}px`).text_color(rows.length ? t.foreground : t.muted);
@@ -232,6 +230,21 @@ export default class Hawkthorne extends View {
     return el;
   }
 
+  /** The pulsing "!" over somebody's head.
+   *  @type {(t: Record<string, Color>, s: number) => NativeElement} */
+  bang(t, s) {
+    return div().absolute().left(px(-8, s)).top(px(-72, s)).w(px(16, s)).h(px(20, s)).rounded(Math.max(3, px(4, s))).bg(t.blocked)
+      .flex().items_center().justify_center().text_size(Math.max(11, px(13, s))).text_color(t.background).child("!")
+      .when(this.live, (e) => e.loop("top", { from: px(-72, s), to: px(-BANG_TOP, s), period: 480 }))
+      .when(this.live, (e) => e.loop("opacity", { from: 0.55, to: 1, period: 520 }));
+  }
+
+  /** Does the table hide part of this character? In the dark its "!" is drawn by itself then, to stay lit.
+   *  @type {(c: Character) => boolean} */
+  behind(c) {
+    return this.darkest && c.at[1] < TABLE_DEPTH && placeOf(c) !== null;
+  }
+
   /** The monkey, its feet at its place; it gets about in hops.
    *  @type {(move: Monkey, s: number) => NativeElement} */
   monkey({ does, to, takes, left, look, frame }, s) {
@@ -258,6 +271,7 @@ export default class Hawkthorne extends View {
     const demo = live.length === 0 || shared("hawkthorne.demo") === true;
     const people = demo ? demoAgents(now) : live;
 
+    this.darkest = isDarkest(people, now);
     advance(this.scene, now, demo);
     plan(this.chars, people, now);
     assignCast(this.chars, people, demo ? {} : /** @type {Record<string, string> | undefined} */ (shared("hawkthorne.cast")));
@@ -306,6 +320,14 @@ export default class Hawkthorne extends View {
       front.push({ el: this.character(a, c, now, t, plates.get(a.address), s), rank: yy < TABLE_DEPTH && placeOf(c) ? 0 : a.status === "blocked" ? 2 : c.say ? 1 : 0, yy });
     }
     this.drawn = drawn;
+    // over everyone but the blocked, and always there, so that it can fade in and out
+    const shade = div().id("shade").absolute().left(0).top(0).w(px(ROOM.w, s)).h(px(ROOM.h, s)).bg("#14060a")
+      .opacity(this.darkest ? 0.55 : 0).transition("opacity", { duration: 2500, easing: "linear" });
+    front.push({ el: shade, rank: 1.5, yy: 0 });
+    for (const a of people) {
+      const c = /** @type {Character} */ (this.chars.get(a.address));
+      if (a.status === "blocked" && this.behind(c)) front.push({ el: div().id(`bang-${a.address}`).absolute().left(px(c.at[0], s)).top(px(c.at[1], s)).w(0).h(0).child(this.bang(t, s)), rank: 2, yy: c.at[1] });
+    }
     const puff = puffFrame(this.scene, now);
     if (puff !== null) front.push({ el: smoke(puff, s), rank: 1, yy: 0 });
     const monkey = monkeyAt(this.scene, now);

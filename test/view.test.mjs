@@ -356,3 +356,40 @@ test("the outfits go on at midnight on December 1 and come off on January 1, on 
     assert.deepEqual([...sheets()], [then]);
   }
 });
+
+test("the darkest timeline falls and lifts on the timer alone, and leaves the blocked lit", () => {
+  mock.timers.setTime(Date.UTC(2026, 5, 16));
+  const r = room({ a: "blocked", b: "idle" }), since = Date.now();
+  const shade = () => prop(byId(r.tree, "shade"), "opacity");
+  const agents = (status) => { globalThis.herdr = { agents: [{ address: "a", status, since, title: "a" }, { address: "b", status: "idle", since, title: "b" }] }; };
+  agents("blocked");
+  r.char("b").char = "abed";
+  r.redraw();
+  const sheet = () => [...elements(byId(r.tree, "u-b"))].map((el) => prop(el, "src")).find(Boolean);
+  r.run(19 * 60_000);
+  assert.equal(shade(), 0);
+  r.run(2 * 60_000);
+  assert.ok(shade() > 0.3);
+  if (!r.char("b").hidden) assert.match(sheet(), /abed-(evil|potion)/);
+  const order = [...elements(r.tree)].map((el) => prop(el, "id"));
+  assert.ok(order.indexOf("u-a") > order.indexOf("shade"), "the blocked one is in front of the dark");
+  agents("working");
+  r.redraw();
+  assert.equal(shade(), 0);
+});
+
+test("the darkest timeline leaves every blocked agent one lit \"!\", also behind the table", () => {
+  mock.timers.setTime(Date.UTC(2026, 5, 16));
+  const names = ["a", "b", "c", "d", "e", "f"], r = room(Object.fromEntries(names.map((n) => [n, "working"])));
+  r.run(20_000);
+  const since = Date.now();
+  globalThis.herdr = { agents: names.map((address) => ({ address, status: "blocked", since, title: address })) };
+  r.redraw();
+  const bangs = () => [...elements(r.tree)].filter((el) => prop(el, "child") === "!").length;
+  r.run(10 * 60_000);
+  assert.equal(bangs(), 6);
+  r.run(11 * 60_000);
+  assert.equal(bangs(), 6);
+  const all = [...elements(r.tree)], dark = all.findIndex((el) => prop(el, "id") === "shade");
+  assert.equal(all.slice(dark).filter((el) => prop(el, "child") === "!").length, 6, "all in front of the dark");
+});

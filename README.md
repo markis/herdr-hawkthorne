@@ -37,6 +37,9 @@ Every few minutes the idle ones put on a little scene, one at a time:
 
 All through December the study group wears Christmas outfits.
 
+An agent that has been blocked for twenty minutes brings on the darkest timeline:
+the room goes dark around it and idle characters turn evil, until you see to it.
+
 Click a character to focus that agent's pane; hover for details. `D` (with
 the pane focused), the command palette, or `herdr-app do
 hawkthorne.demo` toggles demo mode, which also runs on its own
