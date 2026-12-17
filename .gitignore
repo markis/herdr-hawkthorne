@@ -2,6 +2,8 @@
 node_modules/
 .herdr-types/
 
+/docs/superpowers/
+
 # the game's art, and what Herdr writes into a mod
 /mods/hawkthorne/assets/
 /mods/**/*.d.ts
