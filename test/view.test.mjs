@@ -64,6 +64,28 @@ test("a settled worker costs about two redraws a second", () => {
   assert.ok(r.redraws > 60 && r.redraws <= 125, `${r.redraws} redraws a minute`);
 });
 
+test("a room where nobody is free stays still while an act is due", () => {
+  const r = room({ a: "done" });
+  r.run(20_000);
+  r.view.scene.actAt = Date.now();
+  let still = 0, before = r.redraws;
+  r.run(20 * 60_000, () => { if (!r.view.scene.visit) still += r.redraws - before; before = r.redraws; }); // the monkey needs nobody
+  assert.ok(still <= 30, `${still} redraws in 20 minutes`);
+});
+
+test("a change is drawn once", () => {
+  const r = room({ a: "idle" });
+  r.run(15_000);
+  r.view.scene.actAt = Infinity;
+  Object.assign(r.char("a"), { at: [380, 320], leg: null, path: null, phase: "mope", next: Date.now() + 500 });
+  r.redraw();
+  r.run(TICK);
+  r.redraws = 0;
+  r.run(1000);
+  assert.equal(r.char("a").phase, "stand");
+  assert.equal(r.redraws, 1);
+});
+
 test("a rave lasts 9 s, then stays over while the same agents are done", () => {
   const r = room({ a: "done", b: "done", c: "done" });
   let ms = 0;

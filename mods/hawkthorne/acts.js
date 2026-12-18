@@ -274,5 +274,4 @@ export function direct(chars, scene, now) {
   }
   const { name } = scene.next;
   if (start(name, { chars, scene, now, demo })) Object.assign(scene, { act: name, last: name, next: null });
-  else scene.actAt = now + SECOND / 2;
 }

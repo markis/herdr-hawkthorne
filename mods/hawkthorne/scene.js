@@ -55,5 +55,7 @@ export function puffFrame(scene, now) {
  *  @type {(scene: Scene, now: number) => string} */
 export function sceneKey(scene, now) {
   const monkey = monkeyAt(scene, now);
-  return `${scene.open}${puffFrame(scene, now)}${!scene.act && now >= (scene.actAt ?? 0)}${Boolean(scene.visit)}${monkey ? `${monkey.step}.${monkey.frame}` : ""}`;
+  // an act that waits for its players needs no redraw of its own: whoever becomes free causes one
+  const due = !scene.act && now >= Math.max(scene.actAt ?? 0, scene.next?.until ?? 0);
+  return `${scene.open}${puffFrame(scene, now)}${due}${Boolean(scene.visit)}${monkey ? `${monkey.step}.${monkey.frame}` : ""}`;
 }

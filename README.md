@@ -19,7 +19,8 @@ BY-NC. The mod is named after their game, but is not the game itself.*
 
 ## Try it
 
-You need Herdr, Git and Node. The installer fetches the game's art, about 180 MB.
+You need Herdr, opened at least once, and Git, Node and rsync. The installer
+fetches the game's art, about 180 MB.
 
 ```sh
 git clone https://github.com/markis/herdr-hawkthorne
@@ -125,7 +126,8 @@ you add it to.
 
 herdr-app hot-reloads the mod on every file save, so editing files directly
 in `~/.config/herdr-app/mods/hawkthorne/` gives instant feedback;
-copy changes back into `mods/hawkthorne/` to commit them.
+copy changes back into `mods/hawkthorne/` to commit them. Do that before you run
+`install.sh` again: it overwrites your edits there, and deletes files you added.
 
 ## Test
 
