@@ -23,6 +23,18 @@
         "top": { "study-row": { "hidden": true }, "study-top": { "hidden": false } },
         "sidebar": { "study-row": { "hidden": true }, "study-side": { "hidden": false } }
       }
+    },
+    "theme": {
+      "kind": "choice",
+      "label": "Room theme",
+      "description": "How the Study Room and the study group are dressed.",
+      "default": "none",
+      "choices": [
+        { "value": "none", "label": "None" },
+        { "value": "christmas", "label": "Christmas" },
+        { "value": "halloween", "label": "Halloween" },
+        { "value": "paintball", "label": "Paintball" }
+      ]
     }
   },
   "children": [

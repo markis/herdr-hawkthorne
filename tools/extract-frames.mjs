@@ -38,6 +38,15 @@ const COSTUMES = {
     jeff: "planet", britta: "brittabot", abed: "elf", troy: "christmas_tree", annie: "santa", shirley: "planetchristmas",
     pierce: "planet_christmas",
   },
+  // the themes the layout offers next (see the layout's "theme" option)
+  paintball: {
+    jeff: "spades", britta: "spades", abed: "clubs", troy: "clubs", annie: "hearts", shirley: "clubs", pierce: "paintball",
+    leonard: "paintball",
+  },
+  halloween: {
+    jeff: "cowboy", britta: "squirrel", abed: "batman", troy: "werewolf", annie: "skeleton", shirley: "potter", pierce: "beastmaster",
+    dean: "devil",
+  },
   // for the darkest timeline
   evil: { jeff: "darkest", britta: "dark", abed: "evil", troy: "evil", shirley: "dark", chang: "evil" },
   // the rest of the Dean's wardrobe (see OUTFITS in mods/hawkthorne/acts.js)

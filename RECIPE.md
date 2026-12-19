@@ -93,15 +93,20 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
   "Shut up, Leonard!"; Chang lurking behind the couch. These need the right
   characters to be there and idle.
 
-### The darkest timeline, and December
+### The darkest timeline, and the room's theme
 
 - Once an agent has been blocked for 20 minutes, the room dims to about half
   over 2.5 seconds. The `!` of every blocked agent stays lit, and idle
   characters turn into their evil versions. It lifts when nobody has waited that
   long.
-- From December 1 to 31, by the computer's clock, the seven of the study group
-  wear Christmas outfits, a snowy tree stands between the door and the bookcase,
-  and a poinsettia hangs on the door.
+- The layout's `theme` option, *Room theme* under Settings > Look, is `none` (the
+  default), `christmas`, `halloween` or `paintball`. A theme dresses the seven of
+  the study group in outfits from the game, and anyone else with one: Leonard for
+  Paintball, the Dean for Halloween. Christmas also has a snowy tree between the
+  door and the bookcase, a poinsettia on the door, a snowman by the study table,
+  and a nutcracker either side of the door; Halloween a web along the ceiling in
+  each corner and three bats on the wing; Paintball purple paint on the walls,
+  the blinds and the carpet. Nothing depends on the date.
 
 ### Clicks, keys and hovers
 
@@ -115,6 +120,8 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
   cuts off the top. There are no nameplates or
   spoken lines there: blocked agents have the `!`, at least 12×14px, and done
   ones a green dot, at least 6px.
+- **Settings > Look > Room theme** picks *None*, *Christmas*, *Halloween* or
+  *Paintball*. The outfits and the decorations change at once.
 - **D**, with the room focused, or *Hawkthorne: toggle demo mode* in the command
   palette, shows seven made-up agents going through every state. Acts then come
   every few seconds. The demo also runs whenever there are no live agents.
@@ -154,6 +161,9 @@ header.
 
 The root's `options.room` is a choice of `top`, `bottom` (the default) and
 `sidebar`. Its `set` hides `study-row` and shows `study-top` or `study-side`.
+Its `options.theme` is a choice of `none` (the default), `christmas`,
+`halloween` and `paintball`. It sets nothing in the layout: the mod reads it with
+`layoutOptions()`.
 
 ### The mods
 
@@ -163,8 +173,8 @@ The root's `options.room` is a choice of `top`, `bottom` (the default) and
   - `fsm.js` decides what each character does: places, walks around the
     furniture, chats, and the steps of an act.
   - `room.js` has every position in the room, `acts.js` the acts, `scene.js` the
-    monkey and the state of the show, `looks.js` the costumes, `cast.js` who
-    plays whom, `phrases.js` the lines, `people.js` the list of
+    monkey and the state of the show, `looks.js` the costumes and the theme,
+    `cast.js` who plays whom, `phrases.js` the lines, `people.js` the list of
     agents, `plates.js` the nameplates, `sprites.js` and `picture.js` the
     drawing, and `demo.js` the demo.
 - **`hawkthorne-agents`**: a copy of Herdr 0.1.21's `sheet-side`. `agents.js`
@@ -216,7 +226,7 @@ All of it is from [Journey to the Center of
 Hawkthorne](https://github.com/hawkthorne/hawkthorne-journey), at commit
 `158021f53198dbbb0b7363970ab198057a982229`. It is licensed CC BY-NC and **isn't
 in this repository**. `sh tools/build-art.sh` fetches the game, about 180 MB,
-and builds some 2,300 small PNG files into the installed mod. It needs git and
+and builds some 3,100 small PNG files into the installed mod. It needs git and
 Node (built with Node 26) and nothing from npm.
 
 - The room is `src/maps/studyroom.tmx`, 29×14 tiles of 24px, with the tileset
@@ -224,6 +234,10 @@ Node (built with Node 26) and nothing from npm.
   carpet go below them.
 - Characters are `src/images/characters/<name>/<costume>.png`, a grid of 12×16
   frames; `src/character_map.json` says which frames make up each animation.
+- The decorations are cut from `src/images/tilesets/winter-wonderland.png` (the
+  tree, poinsettia, snowman and nutcrackers), `src/images/splatters.png`,
+  `src/images/spiderweb.png`, and the third of the five frames in
+  `src/images/enemies/bat.png`.
 
 ## Watch out
 
@@ -252,8 +266,11 @@ Node (built with Node 26) and nothing from npm.
 - **Three copies of the room exist**, one per position, and Herdr keeps hidden
   ones alive. Each compares its `place` with `layoutOptions().room`, and stops
   when it isn't the chosen one.
-- The room is the layout's only option. Pane gaps, Space marks, Helpers and the
-  Sidebar button, which Herdr's own layout offers under Look, are not there.
+- Where the room goes, and its theme, are the layout's only options. Pane gaps,
+  Space marks, Helpers and the Sidebar button, which Herdr's own layout offers
+  under Look, are not there.
+- **A choice has two to six values.** Herdr's limit: the theme has four, so two
+  more fit, and then it needs a second option.
 - Helpers without a pane never bring on the darkest timeline, since Herdr
   doesn't say how long those have been blocked.
 - It was built and used on macOS only.
@@ -272,5 +289,8 @@ Node (built with Node 26) and nothing from npm.
 - Clicking the character goes to the agent's pane.
 - Settings > Look > Study Room moves the room to the top and into the sidebar,
   and only one is ever on show.
+- Settings > Look > Room theme dresses the study group and the room: each of
+  *Christmas*, *Halloween* and *Paintball* changes both at once, and *None*
+  leaves them as they are, in any month.
 - The room can be dragged between 160 and 640px, and its floor stays in view.
 - Nobody sleeps on the floor.

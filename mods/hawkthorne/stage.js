@@ -9,7 +9,7 @@ import { body, frameAt } from "./sprites.js";
 import { CAST, HEIGHTS } from "./assets/characters/data.js";
 import { PLATE } from "./plates.js";
 import { onFurniture, placeOf, speech, ballState } from "./fsm.js";
-import { isChristmas, looks } from "./looks.js";
+import { looks } from "./looks.js";
 import { monkeyAt, puffFrame } from "./scene.js";
 /** @import { Color, Context, NativeElement } from "gpui-kit" */
 /** @import { TransitionPolicy } from "gpui-shell" */
@@ -29,6 +29,7 @@ const px = (v, s) => Math.round(v * s);
  * @property {boolean} live
  * @property {boolean} whole
  * @property {boolean} darkest
+ * @property {string} theme
  * @property {(a: Person, c: Character, now: number) => Pose} pose
  */
 
@@ -58,8 +59,8 @@ function chatBubble(view, a, c, now, t, s, P) {
   const h = rows.length > 1 ? Math.max(26, P(24)) : Math.max(14, P(16));
   // a line is wide enough to reach over the partner, so it clears both heads
   const partner = view.chars.get(c.partner ?? "");
-  const look = looks(c, now, view.darkest);
-  const head = Math.max(HEIGHTS[look], rows.length && partner ? HEIGHTS[looks(partner, now, view.darkest)] : 0);
+  const look = looks(c, now, view.darkest, view.theme);
+  const head = Math.max(HEIGHTS[look], rows.length && partner ? HEIGHTS[looks(partner, now, view.darkest, view.theme)] : 0);
   const bubble = div().px(5).h(h).rounded(6)
     .bg(t.popover).border_1().border_color(t.border).flex().flex_col().items_center().justify_center().whitespace_nowrap()
     .text_size(Math.max(9, P(rows.length ? 9 : 10))).line_height(`${Math.max(11, P(10))}px`).text_color(rows.length ? t.foreground : t.muted);
@@ -98,7 +99,7 @@ function hitBox(a, c, P) {
 /** One character: feet anchor, sprite body, status effects, nameplate, hit box.
  *  @type {(view: StageView, a: Person, c: Character, now: number, t: Record<string, Color>, plate: Point | undefined, s: number) => NativeElement} */
 export function character(view, a, c, now, t, plate, s) {
-  const pose = view.pose(a, c, now), look = looks(c, now, view.darkest);
+  const pose = view.pose(a, c, now), look = looks(c, now, view.darkest, view.theme);
   const k = frameAt(look, pose, c.dir, now);
   // a walk is animated from where they were last drawn, so a newcomer is first drawn at its start
   const pos = characterPosition(view, a, c, now, look);
@@ -260,7 +261,7 @@ export function roomScene(view, { now, t, people, everybody, partying, open, s, 
   front.sort((x, y) => (x.rank - y.rank) || (x.yy - y.yy));
 
   const room = div().id("room").absolute().left(offX).top(offY).w(Math.round(ROOM.w * s)).h(Math.round(ROOM.h * s))
-    .children(roomBack(s, open, isChristmas(now)))
+    .children(roomBack(s, open, view.theme))
     .children(front.map((f) => f.el))
     .children(thrownItems(view, now, s))
     .children(raveLights(view, partying, s));

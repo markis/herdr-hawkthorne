@@ -59,8 +59,16 @@ Every few minutes the idle ones put on a little scene, one at a time:
 - Troy and Abed do their handshake, the Dean makes an entrance in yet another
   outfit, Leonard is told to shut up, or Chang lurks behind the couch
 
-All through December the study group wears Christmas outfits, and there is a
-tree by the bookshelf and a poinsettia over the door.
+Settings → Look → **Room theme** dresses the Study Room and the study group. It
+is *None* until you choose one:
+
+- **Christmas**: Christmas outfits, a tree by the bookshelf, a poinsettia over
+  the door, a snowman by the study table and a nutcracker either side of the
+  door
+- **Halloween**: Halloween outfits such as a skeleton, Batman and a werewolf,
+  cobwebs in the top corners and bats on the wing
+- **Paintball**: paint splattered on the walls, the blinds and the carpet, and
+  the group in its paintball outfits
 
 An agent that has been blocked for twenty minutes brings on the darkest
 timeline: the room goes dark around it and idle characters turn evil, until you
