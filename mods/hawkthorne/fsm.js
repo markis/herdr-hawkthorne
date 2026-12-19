@@ -48,34 +48,51 @@ function leave(chars, c, now) {
   startLeg(c, EXIT, "stand", now);
 }
 
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function startWorking(chars, c, now) {
+  const s = claimSeat(chars, c);
+  startLeg(c, [s.x, s.y], "stand", now);
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function startBlocked(chars, c, now) {
+  c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
+  // places at the table are closer together than elsewhere
+  const canStay = placeOf(c) || (clear(chars, c, c.at) && !onFurniture(c.at) && !inWall(c.at));
+  const spot = canStay ? null : nearestSpot(chars, c);
+  if (spot) startLeg(c, spot, "blocked", now);
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function startDone(chars, c, now) {
+  // step away from a table first, then celebrate — the freed spot can be
+  // re-claimed at once, and nobody should dance on top of its new owner
+  const spot = c.slot?.type !== "seat" && settled(chars, c, "dance") ? null : freeSpot(chars, c, "dance");
+  c.slot = null;
+  if (spot) { startLeg(c, spot, "dance", now); return; }
+  c.phase = "dance";
+  c.doneAt = now + DANCE;
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function startIdle(chars, c, now) {
+  // leave the table, the doorway or a pile for a spot of their own
+  const leaving = c.slot?.type === "seat" || !settled(chars, c);
+  c.slot = null;
+  c.phase = "stand";
+  c.next = now + 900;
+  const spot = leaving ? freeSpot(chars, c) : null;
+  if (spot) c.next = startLeg(c, spot, "stand", now).t1 + 900;
+}
+
+/** @type {Record<Status, (chars: Characters, c: Character, now: number) => void>} */
+const TRANSITIONS = { working: startWorking, blocked: startBlocked, done: startDone, idle: startIdle };
+
 /** Status transition for one character.
  *  @type {(chars: Characters, c: Character, status: Status, now: number) => void} */
 function transition(chars, c, status, now) {
   interrupt(chars, c, now);
-  if (status === "working") {
-    const s = claimSeat(chars, c);
-    startLeg(c, [s.x, s.y], "stand", now);
-  } else if (status === "blocked") {
-    c.phase = "blocked"; // stand up where they are; a study-zone spot stays claimed
-    // places at the table are closer together than elsewhere
-    const spot = placeOf(c) || (clear(chars, c, c.at) && !onFurniture(c.at) && !inWall(c.at)) ? null : nearestSpot(chars, c);
-    if (spot) startLeg(c, spot, "blocked", now);
-  } else if (status === "done") {
-    // step away from a table first, then celebrate — the freed spot can be
-    // re-claimed at once, and nobody should dance on top of its new owner
-    const spot = c.slot?.type !== "seat" && settled(chars, c, "dance") ? null : freeSpot(chars, c, "dance");
-    c.slot = null;
-    if (spot) { startLeg(c, spot, "dance", now); return; }
-    c.phase = "dance";
-    c.doneAt = now + DANCE;
-  } else { // idle: leave the table, the doorway or a pile for a spot of their own
-    const leaving = c.slot?.type === "seat" || !settled(chars, c);
-    c.slot = null;
-    c.phase = "stand";
-    c.next = now + 900;
-    const spot = leaving ? freeSpot(chars, c) : null;
-    if (spot) c.next = startLeg(c, spot, "stand", now).t1 + 900;
-  }
+  TRANSITIONS[status](chars, c, now);
 }
 
 // --- interactions -----------------------------------------------------------
@@ -147,8 +164,88 @@ function stageDur(c) {
   return c.stage === 0 ? 700 : c.stage === 1 ? 550 : 1900;
 }
 
+/** @typedef {"chat" | "spar" | "nap" | "board" | "ball" | "mope" | "wander" | "stay"} IdleChoice */
+
+/** @type {(chars: Characters, c: Character, now: number, what: "chat" | "spar") => boolean} */
+function trySocial(chars, c, now, what) {
+  const p = findPartner(chars, c);
+  if (!p) return false;
+  const gap = what === "chat" ? 30 : 34;
+  const sides = [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0]));
+  for (const side of sides) {
+    /** @type {Point} */
+    const spot = [p.at[0] + side, p.at[1]];
+    if (spot[0] < 70 || spot[0] > 615 || onFurniture(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
+    c.partner = p.addr;
+    startLeg(c, spot, what, now);
+    return true;
+  }
+  return false;
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => boolean} */
+function tryNap(chars, c, now) {
+  // on a couch cushion, claimed so nobody piles on
+  const used = taken(chars, c, "couch");
+  for (let i = 0; i < CUSHIONS.length; i++) {
+    if (used.has(i) || !clear(chars, c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap")) continue;
+    c.slot = { type: "couch", i };
+    startLeg(c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap", now, true); // hop up onto it
+    return true;
+  }
+  return false;
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => boolean} */
+function tryBoard(chars, c, now) {
+  const spot = BOARD_SPOTS[hash(c.addr + "#" + c.mood) % BOARD_SPOTS.length];
+  if (!clear(chars, c, spot)) return false;
+  startLeg(c, spot, "board", now);
+  return true;
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => boolean} */
+function tryBall(chars, c, now) {
+  if (!clear(chars, c, [BALL_SPOT.x, BALL_SPOT.y])) return false;
+  startLeg(c, [BALL_SPOT.x, BALL_SPOT.y], "ball", now);
+  return true;
+}
+
+/** @type {(c: Character, now: number) => boolean} */
+function tryMope(c, now) {
+  c.phase = "mope";
+  c.next = now + 4000 + (hash(c.addr + "m") % 4000);
+  return true;
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => boolean} */
+function tryWander(chars, c, now) {
+  const spot = freeSpot(chars, c, "stand", false);
+  if (!spot) return false;
+  c.next = startLeg(c, spot, "stand", now).t1 + 3500 + (hash(c.addr + "w") % 6000);
+  return true;
+}
+
+/** @type {(c: Character, now: number) => boolean} */
+function stayPut(c, now) {
+  c.next = now + 4500 + (hash(c.addr + "y") % 5000);
+  return true;
+}
+
+/** @type {Record<IdleChoice, (chars: Characters, c: Character, now: number) => boolean>} */
+const ACTIVITIES = {
+  chat: (chars, c, now) => trySocial(chars, c, now, "chat"),
+  spar: (chars, c, now) => trySocial(chars, c, now, "spar"),
+  nap: tryNap,
+  board: tryBoard,
+  ball: tryBall,
+  mope: (_chars, c, now) => tryMope(c, now),
+  wander: tryWander,
+  stay: (_chars, c, now) => stayPut(c, now),
+};
+
 /** An idle character picks something to do. Weighted by the CHOICES table.
- *  @type {["chat" | "spar" | "nap" | "board" | "ball" | "mope" | "wander" | "stay", number][]} */
+ *  @type {[IdleChoice, number][]} */
 const CHOICES = [
   ["chat", 25], ["spar", 10], ["nap", 9], ["board", 10], ["ball", 9],
   ["mope", 6], ["wander", 19], ["stay", 12],
@@ -165,59 +262,7 @@ function idleDecision(chars, c, now) {
   let roll = (hash(`${c.addr}#${c.mood++}`) % 1000) / 10;
   for (const [what, weight] of CHOICES) {
     if (roll >= weight) { roll -= weight; continue; }
-    switch (what) {
-      case "chat":
-      case "spar": {
-        const p = findPartner(chars, c);
-        if (!p) break;
-        const gap = what === "chat" ? 30 : 34;
-        const sides = [-gap, gap].sort((a, b) => Math.abs(p.at[0] + a - c.at[0]) - Math.abs(p.at[0] + b - c.at[0]));
-        for (const side of sides) {
-          /** @type {Point} */
-          const spot = [p.at[0] + side, p.at[1]];
-          if (spot[0] < 70 || spot[0] > 615 || onFurniture(spot) || inDoorway(spot, 30) || !clear(chars, c, spot)) continue;
-          c.partner = p.addr;
-          startLeg(c, spot, what, now);
-          return;
-        }
-        break;
-      }
-      case "nap": {
-        // on a couch cushion, claimed so nobody piles on
-        const used = taken(chars, c, "couch");
-        for (let i = 0; i < CUSHIONS.length; i++) {
-          if (used.has(i) || !clear(chars, c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap")) continue;
-          c.slot = { type: "couch", i };
-          startLeg(c, [CUSHIONS[i].x, CUSHIONS[i].y], "nap", now, true); // hop up onto it
-          return;
-        }
-        break;
-      }
-      case "board": {
-        const spot = BOARD_SPOTS[hash(c.addr + "#" + c.mood) % BOARD_SPOTS.length];
-        if (clear(chars, c, spot)) { startLeg(c, spot, "board", now); return; }
-        break;
-      }
-      case "ball": {
-        if (clear(chars, c, [BALL_SPOT.x, BALL_SPOT.y])) { startLeg(c, [BALL_SPOT.x, BALL_SPOT.y], "ball", now); return; }
-        break;
-      }
-      case "mope": {
-        c.phase = "mope";
-        c.next = now + 4000 + (hash(c.addr + "m") % 4000);
-        return;
-      }
-      case "wander": {
-        const spot = freeSpot(chars, c, "stand", false);
-        if (!spot) break;
-        c.next = startLeg(c, spot, "stand", now).t1 + 3500 + (hash(c.addr + "w") % 6000);
-        return;
-      }
-      default: { // stay put
-        c.next = now + 4500 + (hash(c.addr + "y") % 5000);
-        return;
-      }
-    }
+    if (ACTIVITIES[what](chars, c, now)) return;
     break; // the chosen activity wasn't possible — hang out instead
   }
   c.next = now + 3500 + (hash(c.addr + "s") % 4000);
@@ -236,82 +281,130 @@ function arrived(c, now) {
   return false;
 }
 
-/** Advance every character's plan against the live agent list. Whoever is no
- *  longer on it walks out of the door, and is gone once through.
- *  @type {(chars: Characters, list: Person[], now: number) => void} */
-export function plan(chars, list, now) {
-  const alive = new Set(list.map((a) => a.address));
+/** @type {(chars: Characters, alive: Set<string>, now: number) => void} */
+function retire(chars, alive, now) {
   for (const [addr, c] of chars) {
     if (alive.has(addr)) c.leaving = false;
     else if (c.leaving ? arrived(c, now) : c.hidden) chars.delete(addr);
     else if (!c.leaving) leave(chars, c, now);
   }
+}
+
+/** @type {(chars: Characters, a: Person, now: number) => Character} */
+function ensurePerson(chars, a, now) {
+  let c = chars.get(a.address);
+  if (!c) {
+    c = newChar(a.address, now);
+    c.at = [...entrance(chars, c, now)];
+    chars.set(a.address, c);
+  }
+  return c;
+}
+
+/** @type {(chars: Characters, c: Character, a: Person, now: number) => void} */
+function updateStatus(chars, c, a, now) {
+  if (c.costume && now >= c.costume.until) c.costume = null;
+  if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function arriveChat(chars, c, now) { beginDuet(chars, c, now, "chat"); }
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function arriveSpar(chars, c, now) { beginDuet(chars, c, now, "spar"); }
+/** @type {(c: Character, now: number) => void} */
+function arriveNap(c, now) { c.next = now + 9000 + (hash(c.addr + "z") % 8000); } // sleep it off for a good while
+/** @type {(c: Character, now: number) => void} */
+function arriveBoard(c, now) { c.next = now + 5000 + (hash(c.addr + "b") % 4000); }
+/** @type {(c: Character, now: number) => void} */
+function arriveAct(c, now) { nextStep(c, now); }
+/** @type {(c: Character, now: number) => void} */
+function arriveBall(c, now) { c.dir = TRASHCAN.x < c.at[0] ? "left" : "right"; c.stage = 0; c.stageAt = now; }
+/** @type {(c: Character, now: number) => void} */
+function arriveDance(c, now) { c.doneAt = now + DANCE; }
+/** @type {(c: Character, now: number) => void} */
+function arriveDefault(c, now) { c.next = now + 4000; }
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function onArrived(chars, c, now) {
+  if (!arrived(c, now)) return;
+  c.phase = c.after;
+  if (c.slot?.type === "seat") c.dir = SEATS[c.slot.i].dir;
+  switch (c.phase) {
+    case "chat": arriveChat(chars, c, now); break;
+    case "spar": arriveSpar(chars, c, now); break;
+    case "nap": arriveNap(c, now); break;
+    case "board": arriveBoard(c, now); break;
+    case "act": arriveAct(c, now); break;
+    case "ball": arriveBall(c, now); break;
+    case "dance": arriveDance(c, now); break;
+    default: arriveDefault(c, now);
+  }
+}
+
+/** @type {(c: Character, now: number) => void} */
+function stageBall(c, now) {
+  if (c.phase !== "ball" || now < c.stageAt + stageDur(c)) return;
+  if (c.stage === 0) {
+    c.stage = 1;
+    c.stageAt = now;
+    const made = hash(`${c.addr}t${c.mood}`) % 5 < 3; // launch the paper ball at (or near) the can
+    toss(c, now, made);
+  } else if (c.stage === 1) {
+    c.stage = 2;
+    c.stageAt = now;
+  } else if (c.stage === 2) {
+    c.phase = "stand";
+    c.ball = null;
+    c.next = now + 2500 + (hash(c.addr + "d") % 3000);
+  }
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function finishDuet(chars, c, now) {
+  if ((c.phase === "chat" || c.phase === "spar") && now >= c.next) endDuet(chars, c, now);
+}
+
+/** @type {(c: Character, now: number) => void} */
+function advanceAct(c, now) {
+  if (c.phase === "act" && now >= c.next) { c.end?.(now); nextStep(c, now); }
+}
+
+/** @type {(chars: Characters, c: Character, now: number) => void} */
+function wakeUp(chars, c, now) {
+  if (!["nap", "board", "mope"].includes(c.phase) || now < c.next) return;
+  const up = c.slot?.type === "couch" ? freeSpot(chars, c) : null;
+  c.slot = null;
+  c.phase = "stand";
+  c.next = now + 1500 + (hash(c.addr + "x") % 2500);
+  if (up) c.next += startLeg(c, up, "stand", now).t1 - now; // wake up: free the cushion
+}
+
+/** @type {(chars: Characters, c: Character, a: Person, now: number) => void} */
+function maybeIdle(chars, c, a, now) {
+  if (a.status !== "idle" || c.leg || ["chat", "spar", "ball", "act"].includes(c.phase) || now < c.next) return;
+  idleDecision(chars, c, now);
+}
+
+/** @type {(a: Person, c: Character, now: number) => void} */
+function settleDance(a, c, now) {
+  if (a.status === "done" && c.phase === "dance" && now >= c.doneAt) c.phase = "stand";
+}
+
+/** Advance every character's plan against the live agent list. Whoever is no
+ *  longer on it walks out of the door, and is gone once through.
+ *  @type {(chars: Characters, list: Person[], now: number) => void} */
+export function plan(chars, list, now) {
+  retire(chars, new Set(list.map((a) => a.address)), now);
   for (const a of list) {
-    let c = chars.get(a.address);
-    if (!c) {
-      c = newChar(a.address, now);
-      c.at = [...entrance(chars, c, now)];
-      chars.set(a.address, c);
-    }
-    if (c.costume && now >= c.costume.until) c.costume = null;
-    if (c.status !== a.status) { transition(chars, c, a.status, now); c.status = a.status; }
-    if (arrived(c, now)) {
-      c.phase = c.after;
-      if (c.slot?.type === "seat") c.dir = SEATS[c.slot.i].dir;
-      switch (c.phase) {
-        case "chat":
-        case "spar":
-          beginDuet(chars, c, now, c.phase);
-          break;
-        case "nap": // sleep it off for a good while
-          c.next = now + 9000 + (hash(c.addr + "z") % 8000);
-          break;
-        case "board":
-          c.next = now + 5000 + (hash(c.addr + "b") % 4000);
-          break;
-        case "act":
-          nextStep(c, now);
-          break;
-        case "ball":
-          c.dir = TRASHCAN.x < c.at[0] ? "left" : "right";
-          c.stage = 0;
-          c.stageAt = now;
-          break;
-        case "dance":
-          c.doneAt = now + DANCE;
-          break;
-        default:
-          c.next = now + 4000;
-      }
-    }
-    // trashketball staging
-    if (c.phase === "ball") {
-      if (c.stage === 0 && now >= c.stageAt + stageDur(c)) {
-        c.stage = 1;
-        c.stageAt = now;
-        const made = hash(`${c.addr}t${c.mood}`) % 5 < 3; // launch the paper ball at (or near) the can
-        toss(c, now, made);
-      } else if (c.stage === 1 && now >= c.stageAt + stageDur(c)) {
-        c.stage = 2;
-        c.stageAt = now;
-      } else if (c.stage === 2 && now >= c.stageAt + stageDur(c)) {
-        c.phase = "stand";
-        c.ball = null;
-        c.next = now + 2500 + (hash(c.addr + "d") % 3000);
-      }
-    }
-    if ((c.phase === "chat" || c.phase === "spar") && now >= c.next) endDuet(chars, c, now);
-    if (c.phase === "act" && now >= c.next) { c.end?.(now); nextStep(c, now); }
-    if (["nap", "board", "mope"].includes(c.phase) && now >= c.next) {
-      const up = c.slot?.type === "couch" ? freeSpot(chars, c) : null;
-      c.slot = null;
-      c.phase = "stand";
-      c.next = now + 1500 + (hash(c.addr + "x") % 2500);
-      if (up) c.next += startLeg(c, up, "stand", now).t1 - now; // wake up: free the cushion
-    }
-    if (a.status === "idle" && !c.leg && c.phase !== "chat" && c.phase !== "spar" &&
-        c.phase !== "ball" && c.phase !== "act" && now >= c.next) idleDecision(chars, c, now);
-    if (a.status === "done" && c.phase === "dance" && now >= c.doneAt) c.phase = "stand";
+    const c = ensurePerson(chars, a, now);
+    updateStatus(chars, c, a, now);
+    onArrived(chars, c, now);
+    stageBall(c, now);
+    finishDuet(chars, c, now);
+    advanceAct(c, now);
+    wakeUp(chars, c, now);
+    maybeIdle(chars, c, a, now);
+    settleDance(a, c, now);
   }
   // after every status change is in, so a table freed this round is seen whatever the list order
   for (const c of chars.values()) {
@@ -321,6 +414,16 @@ export function plan(chars, list, now) {
   }
 }
 
+/** @type {Partial<Record<Phase, Pose>>} */
+const STATIC_POSES = { chat: "idle", nap: "dead", board: "gazeidle", mope: "depressed" }; // nap lies flat, with z's above
+
+/** @type {(c: Character) => Pose} */
+function ballPose(c) {
+  if (c.stage === 0) return "acquire";
+  if (c.stage === 1) return "throw";
+  return c.made ? "dance" : "depressed";
+}
+
 /** The pose a character shows now.
  *  @type {(c: Character, now: number) => Pose} */
 export function poseFor(c, now) {
@@ -328,15 +431,9 @@ export function poseFor(c, now) {
   if (c.phase === "act") return c.pose;
   if (c.phase === "dance") return "dance";
   if (c.status === "working" && c.phase === "stand" && c.slot) return SEATS[c.slot.i].pose;
-  switch (c.phase) {
-    case "chat": return "idle";
-    case "spar": return (Math.floor(now / 650) + (hash(c.addr) % 2)) % 2 ? "kick" : "punch";
-    case "nap": return "dead"; // lying flat, with z's floating above
-    case "board": return "gazeidle";
-    case "mope": return "depressed";
-    case "ball": return c.stage === 0 ? "acquire" : c.stage === 1 ? "throw" : (c.made ? "dance" : "depressed");
-    default: return "idle";
-  }
+  if (c.phase === "spar") return (Math.floor(now / 650) + (hash(c.addr) % 2)) % 2 ? "kick" : "punch";
+  if (c.phase === "ball") return ballPose(c);
+  return STATIC_POSES[c.phase] ?? "idle";
 }
 
 /** Where a thrown ball is: "hand" (just drawn there), "air" (flying to its end) or "down".
