@@ -33,27 +33,94 @@ const GPUI = `
   };
   export const div = () => node();
   export const image = (src) => node([["src", src]]);
+  export const svg = (src) => node([["src", src], ["svg"]]);
+  export const PathBuilder = {
+    fill() {
+      const path = { ops: [] };
+      path.move_to = (...args) => { path.ops.push(["move_to", ...args]); return path; };
+      path.line_to = (...args) => { path.ops.push(["line_to", ...args]); return path; };
+      path.close = () => { path.ops.push(["close"]); return path; };
+      path.build = () => path;
+      return path;
+    },
+  };
+  export const Background = {
+    linear_gradient(...args) { return { gradient: args }; },
+  };
   export class View {}`;
+
+// gpui-base's layout and control helpers are elements too.
+const BASE = `
+  const node = (calls = []) => {
+    const el = new Proxy({}, { get: (_, name) => name === "calls" ? calls
+      : name === "when" ? (on, fn) => (on ? fn(el) : el)
+      : (...args) => { calls.push([name, ...args]); return el; } });
+    return el;
+  };
+  export const h_flex = () => node();
+  export const v_flex = () => node();
+  export const Button = { new: (id) => node([["id", id], ["button"]]) };
+  export const ScrollHandle = {
+    new() {
+      const scroll = { moved: [], x: 0, width: 0 };
+      scroll.offset = () => ({ x: scroll.x, width: scroll.width });
+      scroll.viewport_size = () => ({ width: scroll.width });
+      scroll.scroll_to_item = (index) => { scroll.moved.push(index); };
+      return scroll;
+    },
+  };`;
 
 // The live data comes from globalThis.herdr, which a test sets.
 const HERDR = `
-  export const agents = () => globalThis.herdr.agents;
+  export const agents = () => globalThis.herdr.agents ?? [];
   export const terminals = () => globalThis.herdr.terminals ?? [];
   export const theme = () => globalThis.herdr.theme ?? {};
   export const props = () => globalThis.herdr.props ?? null;
   export const layoutOptions = () => globalThis.herdr.options ?? {};
-  export const window = () => ({ visible: true });
-  export const checking = () => false;
+  export const window = () => globalThis.herdr.window ?? { visible: true };
+  export const checking = () => globalThis.herdr.checking ?? false;
   export const shared = (key) => globalThis.herdr.shared?.[key] ?? null;
   export const setShared = (key, value) => { (globalThis.herdr.shared ??= {})[key] = value; (globalThis.herdr.sets ??= []).push(key); };
-  export const run = (...args) => { (globalThis.herdr.ran ??= []).push(args); };
-  export const nextCommand = () => new Promise(() => {});`;
+  export const run = (...args) => { (globalThis.herdr.ran ??= []).push(args); return null; };
+  export const nextCommand = () => new Promise(() => {});
+  export const panes = () => globalThis.herdr.panes ?? [];
+  export const focused = () => globalThis.herdr.focused ?? null;
+  export const spaces = () => globalThis.herdr.spaces ?? [];
+  export const machines = () => globalThis.herdr.machines ?? [];
+  export const layout = () => globalThis.herdr.layout ?? null;
+  export const keys = () => globalThis.herdr.keys ?? [];
+  export const settings = () => globalThis.herdr.settings ?? { zoom: 1 };
+  export const updates = () => globalThis.herdr.updates ?? { app: {}, mode: "auto" };
+  export const setAgentOrder = (...args) => { (globalThis.herdr.agentOrders ??= []).push(args); return null; };
+  export const openOverlay = (...args) => { (globalThis.herdr.opened ??= []).push(args[0]); return null; };
+  export const closeOverlay = (...args) => { (globalThis.herdr.closed ??= []).push(args[0]); return null; };
+  export const exec = (...args) => globalThis.herdr.exec?.(...args) ?? Promise.resolve({ code: 1, stdout: "", stderr: "not a git repository" });
+  export const hc = (...args) => globalThis.herdr.hc?.(...args) ?? Promise.resolve({ code: 0, stdout: "{}", stderr: "" });
+  export const watchFolder = (...args) => {
+    (globalThis.herdr.watched ??= []).push(args);
+    return globalThis.herdr.onWatch?.(...args) ?? new Promise(() => {});
+  };`;
 
 const STUBS = {
   "gpui-kit": GPUI,
+  "gpui-base": BASE,
   "herdr": HERDR,
   "data.js": `export const FRAME = 48; export const CAST = ${JSON.stringify(CAST)}; export const HEIGHTS = ${JSON.stringify(Object.fromEntries(SHEETS.map((k, i) => [k, 33 + i])))}; export const CHARS = ${JSON.stringify(Object.fromEntries(SHEETS.map((k) => [k, POSES])))};`,
 };
+
+// The mods keep small bits of UI state in localStorage, which Node does not provide by default.
+const store = new Map();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key) => store.has(String(key)) ? store.get(String(key)) : null,
+    setItem: (key, value) => { store.set(String(key), String(value)); },
+    removeItem: (key) => { store.delete(String(key)); },
+    clear: () => { store.clear(); },
+    key: (index) => [...store.keys()][index] ?? null,
+    get length() { return store.size; },
+  },
+});
 
 registerHooks({
   resolve(specifier, context, next) {
