@@ -69,6 +69,10 @@ is *None* until you choose one:
   cobwebs in the top corners and bats on the wing
 - **Paintball**: paint splattered on the walls, the blinds and the carpet, and
   the group in its paintball outfits
+- **Space**: astronaut outfits for those the game dressed for it, and stars on
+  the wall
+- **Zombie**: the group in zombie outfits, Chang included; the game hangs no
+  dead décor, so the room stays as it is
 
 An agent that has been blocked for twenty minutes brings on the darkest
 timeline: the room goes dark around it and idle characters turn evil, until you

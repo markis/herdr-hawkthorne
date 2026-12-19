@@ -8,7 +8,7 @@ import { inflateSync } from "node:zlib";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { readPng, writePng, crop, flipH, composite, blank, bordered } from "./png.mjs";
-import { BASKETBALL, BAT, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, SPIDERWEB, SPLATTERS, STUDY_ROOM, TILESET, WINTER, prop } from "./source.mjs";
+import { BASKETBALL, BAT, CHICKEN, COMPUTER, LAB, PAINTING, SMOKE, SPIDERWEB, SPLATTERS, STAR, STUDY_ROOM, TILESET, WINTER, prop } from "./source.mjs";
 /** @import { Image } from "./png.mjs" */
 
 const MOD = join(homedir(), ".config/herdr-app/mods/hawkthorne");
@@ -105,6 +105,9 @@ for (const [name, x, y, w, h, flipped] of SPLATS) {
   baked(`splat-${name}`, splat);
   if (flipped) baked(`splat-${name}-flipped`, flipH(splat));
 }
+
+// for Space: the star the game scatters
+baked("star", readPng(STAR));
 
 // for Halloween: the web the game strings along a ceiling, and a bat on the wing
 // (the third of the sheet's five frames)

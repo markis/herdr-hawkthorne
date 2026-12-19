@@ -33,7 +33,9 @@
         { "value": "none", "label": "None" },
         { "value": "christmas", "label": "Christmas" },
         { "value": "halloween", "label": "Halloween" },
-        { "value": "paintball", "label": "Paintball" }
+        { "value": "paintball", "label": "Paintball" },
+        { "value": "zombie", "label": "Zombie" },
+        { "value": "space", "label": "Space" }
       ]
     }
   },

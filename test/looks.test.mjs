@@ -23,7 +23,7 @@ test("what they wear follows the theme, not the calendar", () => {
 test("the Christmas theme dresses the study group; those without an outfit keep their own clothes", () => {
   for (const char of ["jeff", "britta", "annie", "troy", "abed", "shirley", "pierce"]) assert.equal(wears(char, "christmas"), `${char}-christmas`);
   for (const char of ["dean", "chang", "leonard"]) assert.equal(wears(char, "christmas"), char);
-  assert.equal(wears("jeff", "space"), "jeff", "nobody has an outfit for a theme the game lacks");
+  assert.equal(wears("jeff", "pirate"), "jeff", "nobody has an outfit for a theme the game lacks");
 });
 
 test("Paintball and Halloween dress the study group, and those with an outfit besides", () => {
@@ -33,6 +33,16 @@ test("Paintball and Halloween dress the study group, and those with an outfit be
   }
   assert.equal(wears("leonard", "paintball"), "leonard-paintball");
   assert.equal(wears("dean", "halloween"), "dean-halloween", "the Dean as the devil");
+});
+
+test("Zombie dresses the study group, and Chang besides", () => {
+  for (const char of ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce", "chang"]) assert.equal(wears(char, "zombie"), `${char}-zombie`);
+  for (const char of ["dean", "leonard", "garrett", "fatneil", "vicki"]) assert.equal(wears(char, "zombie"), char);
+});
+
+test("Space dresses only those the game gave an outfit for", () => {
+  for (const char of ["jeff", "britta", "annie", "pierce", "shirley"]) assert.equal(wears(char, "space"), `${char}-space`);
+  for (const char of ["abed", "troy", "chang", "dean", "leonard"]) assert.equal(wears(char, "space"), char);
 });
 
 test("a potion beats the theme, until it wears off", () => {

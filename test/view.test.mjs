@@ -422,7 +422,7 @@ test("the layout's theme dresses the room and whoever has an outfit for it, and 
   r.char("b").char = "leonard";
   const sheets = () => new Set([...elements(r.tree)].map((el) => /characters\/([^/]+)\//.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean));
   const decorations = () => [...elements(r.tree)].map((el) => DECOR_SRC.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean);
-  for (const [theme, a, b] of [["christmas", "jeff-christmas", "leonard"], ["paintball", "jeff-paintball", "leonard-paintball"], ["halloween", "jeff-halloween", "leonard"], ["none", "jeff", "leonard"]]) {
+  for (const [theme, a, b] of [["christmas", "jeff-christmas", "leonard"], ["paintball", "jeff-paintball", "leonard-paintball"], ["halloween", "jeff-halloween", "leonard"], ["zombie", "jeff-zombie", "leonard"], ["space", "jeff-space", "leonard"], ["none", "jeff", "leonard"]]) {
     herdr.options.theme = theme;
     r.redraw();
     assert.deepEqual(sheets(), new Set([a, b]));

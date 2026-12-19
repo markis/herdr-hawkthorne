@@ -89,6 +89,7 @@ export const DECOR = {
   tree: [92, 134, 2], poinsettia: [24, 24, 1], snowman: [36, 55, 1], nutcracker: [22, 71, 1], "nutcracker-flipped": [22, 71, 1],
   "splat-mid": [114, 106, 2], "splat-mid-flipped": [114, 106, 2], "splat-tall": [98, 124, 2], "splat-spray": [43, 51, 1], "splat-drip": [30, 33, 1],
   cobweb: [284, 94, 2], "cobweb-flipped": [284, 94, 2], bat: [30, 22, 1], "bat-flipped": [30, 22, 1],
+  star: [24, 39, 1],
 };
 /** @type {Record<string, [string, number, number][]>} */
 export const HUNG = {
@@ -104,6 +105,10 @@ export const HUNG = {
     ["splat-mid-flipped", 150, 178], ["splat-tall", 400, 170], ["splat-spray", 534, 180], ["splat-drip", 76, 196],
     ["splat-mid-flipped", 410, 250], ["splat-tall", 310, 272], ["splat-spray", 206, 280],
   ],
+  // the game has no dead décor, so the zombie room hangs nothing
+  zombie: [],
+  // stars on the upper wall: left of the painting, right of it and above the small panel
+  space: [["star", 75, 35], ["star", 345, 30], ["star", 535, 40]],
 };
 
 /** @type {(theme: string, s: number) => NativeElement[]} */

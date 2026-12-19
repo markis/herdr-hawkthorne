@@ -5,8 +5,10 @@ const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
   "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
 
 const GROUP = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce"]; // the study group, whom every theme dresses
-const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...GROUP.flatMap((k) => [`${k}-christmas`, `${k}-paintball`, `${k}-halloween`]),
+const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...GROUP.flatMap((k) => [`${k}-christmas`, `${k}-paintball`, `${k}-halloween`, `${k}-zombie`]),
   "leonard-paintball", "dean-halloween", // they suit up for a theme too
+  ...["jeff", "britta", "annie", "pierce", "shirley"].map((k) => `${k}-space`), // the Space theme, which the game only dressed so
+  "chang-zombie", // and the Chang too
   ...["bee", "conductor", "devil", "construction", "mardigras", "cowboy"].map((k) => `dean-${k}`),
   ...["jeff", "britta", "abed", "troy", "shirley", "chang"].map((k) => `${k}-evil`)];
 

@@ -23,6 +23,7 @@ export const WINTER = join(GAME, "images/tilesets/winter-wonderland.png");
 export const SPLATTERS = join(GAME, "images/splatters.png");
 export const SPIDERWEB = join(GAME, "images/spiderweb.png");
 export const BAT = join(GAME, "images/enemies/bat.png");
+export const STAR = join(GAME, "images/materials/star.png");
 export const LAB = join(GAME, "images/tilesets/lab.png");
 export const SMOKE = join(GAME, "images/potion_cloud.png");
 export const BASKETBALL = join(GAME, "images/weapons/basketball.png");

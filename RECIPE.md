@@ -99,14 +99,16 @@ at a time. Whoever stops being idle drops out at once and is never left hidden.
   over 2.5 seconds. The `!` of every blocked agent stays lit, and idle
   characters turn into their evil versions. It lifts when nobody has waited that
   long.
-- The layout's `theme` option, *Room theme* under Settings > Look, is `none` (the
-  default), `christmas`, `halloween` or `paintball`. A theme dresses the seven of
-  the study group in outfits from the game, and anyone else with one: Leonard for
-  Paintball, the Dean for Halloween. Christmas also has a snowy tree between the
-  door and the bookcase, a poinsettia on the door, a snowman by the study table,
-  and a nutcracker either side of the door; Halloween a web along the ceiling in
-  each corner and three bats on the wing; Paintball purple paint on the walls,
-  the blinds and the carpet. Nothing depends on the date.
+- The layout's `theme` option, *Room theme* under Settings > Look, is `none`
+  (the default), `christmas`, `halloween`, `paintball`, `space` or `zombie`. A
+  theme dresses the seven of the study group in outfits from the game, and
+  anyone else with one: Leonard for Paintball, the Dean for Halloween, Chang
+  for Zombie. Christmas also has a snowy tree between the door and the bookcase,
+  a poinsettia on the door, a snowman by the study table, and a nutcracker
+  either side of the door; Halloween a web along the ceiling in each corner and
+  three bats on the wing; Paintball purple paint on the walls, the blinds and
+  the carpet; Space a star here and there on the wall; Zombie nothing, the game
+  having no dead décor. Nothing depends on the date.
 
 ### Clicks, keys and hovers
 
@@ -162,8 +164,8 @@ header.
 The root's `options.room` is a choice of `top`, `bottom` (the default) and
 `sidebar`. Its `set` hides `study-row` and shows `study-top` or `study-side`.
 Its `options.theme` is a choice of `none` (the default), `christmas`,
-`halloween` and `paintball`. It sets nothing in the layout: the mod reads it with
-`layoutOptions()`.
+`halloween`, `paintball`, `space` and `zombie`. It sets nothing in the layout:
+the mod reads it with `layoutOptions()`.
 
 ### The mods
 
