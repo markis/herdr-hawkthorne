@@ -142,9 +142,9 @@ Runs the mod's logic under plain Node with the host modules stubbed.
 ## Lint
 
 The linters are pinned in `.config/mise.toml` and run by
-[hk](https://hk.jdx.dev) from `.config/hk.pkl`. Renovate updates the
-pins and merges its pull requests once the checks pass
-(`.github/renovate.json5`).
+[hk](https://hk.jdx.dev) from `.config/hk.pkl`. Oxlint also caps each
+function's cyclomatic complexity at 15. Renovate updates the pins and
+merges its pull requests once the checks pass (`.github/renovate.json5`).
 
 ```sh
 mise trust && mise install            # once: get the tools

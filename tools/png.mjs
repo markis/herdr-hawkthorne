@@ -44,9 +44,11 @@ function paeth(a, b, c) {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-/** Decode a PNG into { width, height, rgba: Uint8Array }
- *  @type {(buf: Buffer) => Image} */
-function decodePng(buf) {
+/** @typedef {{ w: number, h: number, depth: number, ctype: number, interlace: number, palette: Buffer | null, trns: Buffer | null, idat: Buffer[] }} PngHeader */
+
+/** Read the PNG signature and chunks we support.
+ *  @type {(buf: Buffer) => PngHeader} */
+function parsePng(buf) {
   if (!buf.subarray(0, 8).equals(SIG)) throw new Error("not a PNG");
   let pos = 8, w = 0, h = 0, depth = 8, ctype = 0, interlace = 0;
   /** @type {Buffer | null} */
@@ -71,10 +73,21 @@ function decodePng(buf) {
     else if (type === "IDAT") idat.push(data);
     else if (type === "IEND") break;
   }
-  const bpp = CHANNELS[ctype]; // bytes per pixel
-  if ((depth !== 8 && ctype !== 3) || depth > 8 || interlace || !bpp) throw new Error(`unsupported PNG: bit depth ${depth}, color type ${ctype}, interlace ${interlace}`);
+  return { w, h, depth, ctype, interlace, palette, trns, idat };
+}
 
-  const raw = inflateSync(Buffer.concat(idat));
+/** @type {(filter: number, v: number, a: number, b: number, c: number) => number} */
+function unfilterByte(filter, v, a, b, c) {
+  if (filter === 0) return v;
+  if (filter === 1) return v + a;
+  if (filter === 2) return v + b;
+  if (filter === 3) return v + ((a + b) >> 1);
+  return v + paeth(a, b, c);
+}
+
+/** Remove the per-row filters from the inflated image data.
+ *  @type {(raw: Buffer, w: number, h: number, depth: number, bpp: number) => { px: Uint8Array, stride: number }} */
+function unfilter(raw, w, h, depth, bpp) {
   const stride = Math.ceil((w * bpp * depth) / 8);
   const px = new Uint8Array(raw.length - h); // filtered rows removed
   const prev = new Uint8Array(stride);
@@ -85,30 +98,40 @@ function decodePng(buf) {
       const a = x >= bpp ? px[dst + x - bpp] : 0;
       const b = prev[x];
       const c = x >= bpp ? prev[x - bpp] : 0;
-      const v = raw[src + x];
-      px[dst + x] =
-        f === 0 ? v :
-        f === 1 ? v + a :
-        f === 2 ? v + b :
-        f === 3 ? v + ((a + b) >> 1) :
-        v + paeth(a, b, c);
+      px[dst + x] = unfilterByte(f, raw[src + x], a, b, c);
     }
     prev.set(px.subarray(dst, dst + stride));
     src += stride;
     dst += stride;
   }
+  return { px, stride };
+}
 
+/** Turn unfiltered rows into RGBA pixels, expanding palettes when needed.
+ *  @type {(px: Uint8Array, w: number, h: number, depth: number, stride: number, ctype: number, palette: Buffer | null, trns: Buffer | null) => Uint8Array} */
+function toRgba(px, w, h, depth, stride, ctype, palette, trns) {
   const rgba = new Uint8Array(w * h * 4);
-  if (ctype === 6) rgba.set(px);
-  else if (!palette) throw new Error("unsupported PNG: it has no palette");
-  else for (let i = 0; i < w * h; i++) {
+  if (ctype === 6) { rgba.set(px); return rgba; }
+  if (!palette) throw new Error("unsupported PNG: it has no palette");
+  for (let i = 0; i < w * h; i++) {
     // pixels of fewer than 8 bits are packed, the leftmost in the highest bits
     const x = i % w, byte = px[Math.floor(i / w) * stride + Math.floor((x * depth) / 8)];
     const idx = (byte >> (8 - depth - ((x * depth) % 8))) & ((1 << depth) - 1);
     rgba.set(palette.subarray(idx * 3, idx * 3 + 3), i * 4);
     rgba[i * 4 + 3] = trns && idx < trns.length ? trns[idx] : 255;
   }
-  return { width: w, height: h, rgba };
+  return rgba;
+}
+
+/** Decode a PNG into { width, height, rgba: Uint8Array }
+ *  @type {(buf: Buffer) => Image} */
+function decodePng(buf) {
+  const { w, h, depth, ctype, interlace, palette, trns, idat } = parsePng(buf);
+  const bpp = CHANNELS[ctype]; // bytes per pixel
+  if ((depth !== 8 && ctype !== 3) || depth > 8 || interlace || !bpp) throw new Error(`unsupported PNG: bit depth ${depth}, color type ${ctype}, interlace ${interlace}`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const { px, stride } = unfilter(raw, w, h, depth, bpp);
+  return { width: w, height: h, rgba: toRgba(px, w, h, depth, stride, ctype, palette, trns) };
 }
 
 /** Encode RGBA 8-bit PNG data ({ width, height, rgba }) to a Buffer

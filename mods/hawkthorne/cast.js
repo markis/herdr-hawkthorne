@@ -4,6 +4,23 @@
 import { CAST } from "./assets/characters/data.js";
 import { hash } from "./fsm.js";
 
+/** @type {(name: string | undefined) => boolean} */
+const isPart = (name) => name !== undefined && CAST.some(([part]) => part === name);
+
+/** Remember parts from the room's last copy when they are still free. */
+/** @type {(all: Character[], before: Record<string, string>, used: Set<string>) => void} */
+function placeKnown(all, before, used) {
+  for (const c of all) {
+    const part = before[c.addr];
+    if (c.char || used.has(part) || !isPart(part)) continue;
+    c.char = part;
+    used.add(part);
+  }
+}
+
+/** @type {(c: Character) => number} */
+const home = (c) => hash(c.addr) % CAST.length;
+
 /** Cast the characters that have no part yet; nobody already cast changes.
  *  A demo agent says whom it `plays`; `before` is the cast of the room's last copy.
  *  @type {(chars: Characters, people?: Person[], before?: Record<string, string>) => void} */
@@ -11,22 +28,16 @@ export function assignCast(chars, people = [], before = {}) {
   for (const { address, plays } of people) if (plays) /** @type {Character} */ (chars.get(address)).char ??= plays;
   const all = [...chars.values()];
   const used = new Set(all.filter((c) => !c.leaving).map((c) => c.char));
+  placeKnown(all, before, used);
   for (const c of all) {
-    const part = before[c.addr];
-    if (c.char || used.has(part) || !CAST.some(([name]) => name === part)) continue;
-    c.char = part;
-    used.add(part);
+    const part = CAST[home(c)][0];
+    if (!c.char && !used.has(part)) { c.char = part; used.add(part); } // hashed first: never take another newcomer's
   }
-  /** @type {(c: Character, i: number) => void} */
-  const cast = (c, i) => { c.char = CAST[i][0]; used.add(c.char); };
-  /** @type {(c: Character) => number} */
-  const home = (c) => hash(c.addr) % CAST.length;
-  // hashed characters first, so a collision never takes another newcomer's
-  for (const c of all) if (!c.char && !used.has(CAST[home(c)][0])) cast(c, home(c));
   for (const c of all) {
     if (c.char) continue;
-    let i = home(c), tries = 0;
-    while (used.has(CAST[i][0]) && tries < CAST.length) { i = (i + 1) % CAST.length; tries++; }
-    cast(c, i);
+    let i = home(c);
+    for (let tries = 0; used.has(CAST[i][0]) && tries < CAST.length; tries++) i = (i + 1) % CAST.length;
+    c.char = CAST[i][0];
+    used.add(c.char);
   }
 }

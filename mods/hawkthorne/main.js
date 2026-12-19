@@ -26,6 +26,16 @@ import { roomScene } from "./stage.js";
 /** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
 
 const TICK = 100;
+/** @type {() => Record<string, string>} */
+const rememberedCast = () => /** @type {Record<string, string> | null} */ (shared("hawkthorne.cast")) ?? {};
+
+/** @type {(a: Person, c: Character, pose: Pose, look: string, k: number, now: number) => string} */
+function personSignature(a, c, pose, look, k, now) {
+  const due = !c.leg && now >= c.next && (a.status === "idle" || ["chat", "spar", "act"].includes(c.phase));
+  const staged = stageDue(c, now);
+  const ball = c.ball ? `:${ballState(c.ball, now)}` : "";
+  return `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${ball}:${c.prop?.name ?? ""}:${look}:${speech(c, now) ?? ""};`;
+}
 
 export default class Hawkthorne extends View {
   /** @type {(props: unknown, cx: AsyncContext) => void} */
@@ -118,11 +128,8 @@ export default class Hawkthorne extends View {
     if (isDarkest(this.people, now) !== this.darkest) s += "timeline;";
     for (const a of this.people) {
       const c = /** @type {Character} */ (this.chars.get(a.address));
-      const pose = this.pose(a, c, now);
-      const k = frameAt(looks(c, now, this.darkest), pose, c.dir, now);
-      const due = !c.leg && now >= c.next && (a.status === "idle" || c.phase === "chat" || c.phase === "spar" || c.phase === "act");
-      const staged = stageDue(c, now);
-      s += `${a.address}:${pose}:${c.phase}:${c.leg ? Math.round(c.leg.t1) : 0}:${k}${due ? ":due" : ""}${staged ? ":!" : ""}${c.ball ? `:${ballState(c.ball, now)}` : ""}:${c.prop?.name ?? ""}:${looks(c, now, this.darkest)}:${speech(c, now) ?? ""};`;
+      const pose = this.pose(a, c, now), look = looks(c, now, this.darkest);
+      s += personSignature(a, c, pose, look, frameAt(look, pose, c.dir, now), now);
     }
     return s;
   }
@@ -154,6 +161,41 @@ export default class Hawkthorne extends View {
     }
   }
 
+  /** The live or demo cast for this frame.
+   *  @type {(now: number) => { live: Person[], demo: boolean, people: Person[] }} */
+  liveRoom(now) {
+    const live = everyone(agents(), /** @type {Terminal[]} */ (/** @type {unknown} */ (terminals())));
+    const demo = live.length === 0 || shared("hawkthorne.demo") === true;
+    return { live, demo, people: demo ? demoAgents(now) : live };
+  }
+
+  /** Remove characters whose agent closed, or whose demo cast changed.
+   *  @type {(people: Person[], live: Person[]) => void} */
+  dropDeparted(people, live) {
+    const here = new Set(people.map((a) => a.address)), open = new Set(live.map((a) => a.address));
+    for (const a of this.people) if (!here.has(a.address) && (a.demo || open.has(a.address))) this.chars.delete(a.address);
+  }
+
+  /** The room's scale and offset within the pane.
+   *  @type {(w: number, h: number) => { s: number, offX: number, offY: number }} */
+  roomLayout(w, h) {
+    const s = this.whole ? wholeScale(w) : fitScale(w, h); // a strip fills the pane's width unless that would crop a blocked "!"
+    return { s, offX: Math.round((w - ROOM.w * s) / 2), offY: Math.round(h - ROOM.h * s) };
+  }
+
+  /** The nameplates to draw over the characters.
+   *  @type {(people: Person[], h: number) => Map<string, Point>} */
+  roomPlates(people, h) {
+    const wanted = people.map((a) => {
+      const c = /** @type {Character} */ (this.chars.get(a.address));
+      const [x, y] = c.leg ? c.leg.to : c.at;
+      return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
+    });
+    /** @type {Set<string>} */
+    const shown = this.whole || h < 200 ? new Set() : named(wanted);
+    return new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
+  }
+
   /** @type {(cx: Context) => NativeElement} */
   render(cx) {
     const now = Date.now();
@@ -162,17 +204,13 @@ export default class Hawkthorne extends View {
 
     if (!this.chosen()) { this.rest(); return this.root(t.canvas); }
 
-    const live = everyone(agents(), /** @type {Terminal[]} */ (/** @type {unknown} */ (terminals())));
-    const demo = live.length === 0 || shared("hawkthorne.demo") === true;
-    const people = demo ? demoAgents(now) : live;
-
+    const { live, demo, people } = this.liveRoom(now);
     this.darkest = isDarkest(people, now);
     advance(this.scene, now, demo);
     // only a closed agent walks out; switching the demo changes the whole cast at once
-    const here = new Set(people.map((a) => a.address)), open = new Set(live.map((a) => a.address));
-    for (const a of this.people) if (!here.has(a.address) && (a.demo || open.has(a.address))) this.chars.delete(a.address);
+    this.dropDeparted(people, live);
     plan(this.chars, people, now);
-    assignCast(this.chars, people, demo ? {} : /** @type {Record<string, string> | null} */ (shared("hawkthorne.cast")) ?? {});
+    assignCast(this.chars, people, demo ? {} : rememberedCast());
     direct(this.chars, this.scene, now);
     if (!demo) this.publish(cx);
 
@@ -181,19 +219,8 @@ export default class Hawkthorne extends View {
     if (this.whole && w < RAIL) { this.tick(cx, false); return this.root(t.chrome); }
 
     const partying = raving(this.rave, people.filter((p) => p.status === "done").length, now);
-
-    const s = this.whole ? wholeScale(w) : fitScale(w, h); // a strip fills the pane's width unless that would crop a blocked "!"
-    const offX = Math.round((w - ROOM.w * s) / 2);
-    const offY = Math.round(h - ROOM.h * s); // bottom-anchored: a short pane crops the wall, never the floor
-    const wanted = people.map((a) => {
-      const c = /** @type {Character} */ (this.chars.get(a.address));
-      const [x, y] = c.leg ? c.leg.to : c.at;
-      return { id: a.address, status: a.status, plate: plateAt(a.status, x, y, placeOf(c)) };
-    });
-    /** @type {Set<string>} */
-    const shown = this.whole || h < 200 ? new Set() : named(wanted);
-    const plates = new Map(wanted.filter((p) => shown.has(p.id)).map((p) => [p.id, p.plate]));
-
+    const { s, offX, offY } = this.roomLayout(w, h);
+    const plates = this.roomPlates(people, h);
     /** @type {Person[]} */
     const leavers = [...this.chars.values()].filter((c) => c.leaving).map((c) => ({ address: c.addr, status: "idle" }));
     const everybody = [...people, ...leavers];

@@ -10,6 +10,7 @@
     "import/named": "error",
     "import/no-cycle": "error",
     "unicorn/consistent-function-scoping": "off",
-    "unicorn/no-array-sort": "off"
+    "unicorn/no-array-sort": "off",
+    "complexity": ["error", 15]
   }
 }
