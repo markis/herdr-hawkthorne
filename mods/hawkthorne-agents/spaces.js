@@ -198,7 +198,7 @@ export class SpaceList {
   // `key` and the other places in its repo (a commit there moves their ahead/behind).
   sameRepo(key, keys) {
     const repo = this.git[key]?.repo;
-    return [key, ...(repo ? [...keys].filter((k) => this.git[k]?.repo === repo) : [])];
+    return [key, ...(repo ? [...keys].filter((k) => k !== key && this.git[k]?.repo === repo) : [])];
   }
 
   refreshMachines(cx) {
