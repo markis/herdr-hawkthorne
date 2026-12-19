@@ -55,3 +55,10 @@ test("every mod the layout uses is in this repo or is Herdr's own", () => {
   for (const name of ["sheet-side", "sheet-pane", "files", "changes"]) assert.ok(used.delete(name), name);
   for (const name of used) assert.ok(existsSync(join(ROOT, "mods", name, "main.js")), name);
 });
+
+// Each copied mod folder is installed on its own, so both carry Herdr's sidebar.js.
+// They are expected to be byte-identical; a difference needs an explicit explanation here.
+test("the two copied sidebar.js files stay in sync", () => {
+  const read = (mod) => readFileSync(join(ROOT, "mods", mod, "sidebar.js"), "utf8");
+  assert.equal(read("hawkthorne-agents"), read("hawkthorne-tabs"));
+});
