@@ -20,7 +20,7 @@ import { named, plateAt } from "./plates.js";
 import { direct } from "./acts.js";
 import { advance, newScene, sceneKey } from "./scene.js";
 import { plan, placeOf, poseFor, speech, stageDue, ballState, raving } from "./fsm.js";
-import { isChristmas, isDarkest, looks } from "./looks.js";
+import { isDarkest, looks, themeOf } from "./looks.js";
 import { demoAgents } from "./demo.js";
 import { roomScene } from "./stage.js";
 /** @import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit" */
@@ -63,6 +63,8 @@ export default class Hawkthorne extends View {
     this.waiting = false; // someone has yet to set off
     /** @type {boolean} */
     this.darkest = false; // see isDarkest
+    /** @type {string} */
+    this.theme = "none"; // the layout's "theme" option; see themeOf
     /** @type {boolean} */
     this.live = false; // is the window on show?
     /** @type {number | undefined} */
@@ -124,11 +126,10 @@ export default class Hawkthorne extends View {
    *  @type {(now: number) => string} */
   signature(now) {
     let s = `${this.waiting ? now : ""}${sceneKey(this.scene, now)};${now < this.rave.until ? "rave;" : ""}`;
-    if (isChristmas(now)) s += "christmas;";
     if (isDarkest(this.people, now) !== this.darkest) s += "timeline;";
     for (const a of this.people) {
       const c = /** @type {Character} */ (this.chars.get(a.address));
-      const pose = this.pose(a, c, now), look = looks(c, now, this.darkest);
+      const pose = this.pose(a, c, now), look = looks(c, now, this.darkest, this.theme);
       s += personSignature(a, c, pose, look, frameAt(look, pose, c.dir, now), now);
     }
     return s;
@@ -201,6 +202,7 @@ export default class Hawkthorne extends View {
     const now = Date.now();
     const t = /** @type {Record<string, Color>} */ (theme());
     this.live = Boolean(window()?.visible);
+    this.theme = themeOf(layoutOptions()); // Herdr draws a mod again when an option it reads changes
 
     if (!this.chosen()) { this.rest(); return this.root(t.canvas); }
 

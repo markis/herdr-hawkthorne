@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import Hawkthorne from "../mods/hawkthorne/main.js";
 import { HEIGHTS } from "../mods/hawkthorne/assets/characters/data.js";
 import { PLATE } from "../mods/hawkthorne/plates.js";
-import { BALL_SPOT, BANG_TOP, DOOR, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN, WANDER } from "../mods/hawkthorne/room.js";
+import { BALL_SPOT, BANG_TOP, DECOR, DOOR, HUNG, PAINTING_SPOT, PASSAGE_SPOT, SEATS, TABLE_DEPTH, TRASHCAN, WANDER } from "../mods/hawkthorne/room.js";
 
 const TICK = 100;
 mock.timers.enable({ apis: ["Date"], now: 0 });
+const DECOR_SRC = new RegExp(`room/(${Object.keys(DECOR).join("|")})\\.png`); // every decoration the room can hang
 
 /** Every element in a rendered tree. */
 function* elements(el) {
@@ -365,16 +366,15 @@ test("a folded sidebar shows no room, but newcomers are still cast", () => {
   assert.ok(globalThis.herdr.shared["hawkthorne.cast"].a);
 });
 
-test("the outfits go on at midnight on December 1 and come off on January 1, on the timer alone", () => {
-  for (const [before, worn, then] of [[Date.UTC(2026, 10, 30, 23, 59), "jeff", "jeff-christmas"], [Date.UTC(2026, 11, 31, 23, 59), "jeff-christmas", "jeff"]]) {
-    mock.timers.setTime(before);
-    const r = room({ a: "working" }), sheets = () => new Set([...elements(r.tree)].map((el) => /characters\/([^/]+)\//.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean));
+test("the calendar dresses nobody: only the layout's theme puts the study group in Christmas outfits", () => {
+  mock.timers.setTime(Date.UTC(2026, 11, 25));
+  const sheets = (r) => new Set([...elements(r.tree)].map((el) => /characters\/([^/]+)\//.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean));
+  for (const [options, worn] of [[{}, "jeff"], [{ theme: "none" }, "jeff"], [{ theme: "christmas" }, "jeff-christmas"]]) {
+    const r = room({ a: "working" }, { herdr: { options } });
     r.char("a").char = "jeff";
     r.redraw();
     r.run(50_000);
-    assert.deepEqual([...sheets()], [worn]);
-    r.run(20_000);
-    assert.deepEqual([...sheets()], [then]);
+    assert.deepEqual(sheets(r), new Set([worn]), JSON.stringify(options));
   }
 });
 
@@ -415,17 +415,18 @@ test("the darkest timeline leaves every blocked agent one lit \"!\", also behind
   assert.equal(all.slice(dark).filter((el) => prop(el, "child") === "!").length, 6, "all in front of the dark");
 });
 
-test("the decorations go up and come down with the outfits, also when nobody has one", () => {
-  const decorations = (r) => [...elements(r.tree)].map((el) => /room\/(tree|poinsettia)\.png/.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean);
-  for (const [before, up] of [[Date.UTC(2026, 10, 30, 23, 59), true], [Date.UTC(2026, 11, 31, 23, 59), false]]) {
-    mock.timers.setTime(before);
-    const r = room({ a: "blocked" });
-    r.char("a").char = "leonard";
+test("the layout's theme dresses the room and whoever has an outfit for it, and undresses them again", () => {
+  const herdr = { options: { theme: "none" } };
+  const r = room({ a: "working", b: "blocked" }, { herdr });
+  r.char("a").char = "jeff";
+  r.char("b").char = "leonard";
+  const sheets = () => new Set([...elements(r.tree)].map((el) => /characters\/([^/]+)\//.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean));
+  const decorations = () => [...elements(r.tree)].map((el) => DECOR_SRC.exec(prop(el, "src") ?? "")?.[1]).filter(Boolean);
+  for (const [theme, a, b] of [["christmas", "jeff-christmas", "leonard"], ["paintball", "jeff-paintball", "leonard-paintball"], ["halloween", "jeff-halloween", "leonard"], ["none", "jeff", "leonard"]]) {
+    herdr.options.theme = theme;
     r.redraw();
-    r.run(50_000);
-    assert.equal(decorations(r).length, up ? 0 : 2);
-    r.run(20_000);
-    assert.deepEqual(decorations(r), up ? ["tree", "poinsettia"] : []);
+    assert.deepEqual(sheets(), new Set([a, b]));
+    assert.deepEqual(decorations(), (HUNG[theme] ?? []).map(([name]) => name));
   }
 });
 

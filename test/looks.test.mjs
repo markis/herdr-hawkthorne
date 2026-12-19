@@ -1,32 +1,48 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isChristmas, isDarkest, looks } from "../mods/hawkthorne/looks.js";
+import { isDarkest, looks, themeOf } from "../mods/hawkthorne/looks.js";
 
 const on = (month, day, hour = 12) => new Date(2026, month - 1, day, hour).getTime();
-const wears = (char, now, costume = null, status = "idle", darkest = false) => looks({ char, costume, status }, now, darkest);
+const now = on(12, 16); // a date in December, which no longer decides anything
+const wears = (char, theme = "none", costume = null, status = "idle", darkest = false) => looks({ char, costume, status }, now, darkest, theme);
 const potion = (until) => ({ name: "potion", until });
 
-test("Christmas is all of December, by the clock on the wall", () => {
-  assert.deepEqual([on(11, 30, 23), on(12, 1, 0), on(12, 25), on(12, 31, 23), on(1, 1, 0)].map(isChristmas), [false, true, true, true, false]);
+test("the theme is the one the layout chose, and none where the layout has none", () => {
+  assert.equal(themeOf({}), "none");
+  assert.equal(themeOf({ room: "sidebar" }), "none");
+  assert.equal(themeOf({ theme: "christmas" }), "christmas");
 });
 
-test("the study group dresses up for Christmas; those without an outfit don't", () => {
-  for (const char of ["jeff", "britta", "annie", "troy", "abed", "shirley", "pierce"]) {
-    assert.equal(wears(char, on(12, 16)), `${char}-christmas`);
-    assert.equal(wears(char, on(6, 16)), char);
+test("what they wear follows the theme, not the calendar", () => {
+  for (const date of [on(12, 16), on(6, 16)]) {
+    assert.equal(looks({ char: "jeff", costume: null, status: "idle" }, date, false), "jeff");
+    assert.equal(looks({ char: "jeff", costume: null, status: "idle" }, date, false, "christmas"), "jeff-christmas");
   }
-  assert.equal(wears("chang", on(12, 16)), "chang");
 });
 
-test("a potion beats the season, until it wears off", () => {
-  const now = on(12, 16);
-  assert.equal(wears("troy", now, potion(now + 1000)), "troy-potion");
-  assert.equal(wears("troy", now, potion(now)), "troy-christmas");
-  assert.equal(wears("chang", now, potion(now + 1000)), "chang-potion");
+test("the Christmas theme dresses the study group; those without an outfit keep their own clothes", () => {
+  for (const char of ["jeff", "britta", "annie", "troy", "abed", "shirley", "pierce"]) assert.equal(wears(char, "christmas"), `${char}-christmas`);
+  for (const char of ["dean", "chang", "leonard"]) assert.equal(wears(char, "christmas"), char);
+  assert.equal(wears("jeff", "space"), "jeff", "nobody has an outfit for a theme the game lacks");
+});
+
+test("Paintball and Halloween dress the study group, and those with an outfit besides", () => {
+  for (const theme of ["paintball", "halloween"]) {
+    for (const char of ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce"]) assert.equal(wears(char, theme), `${char}-${theme}`);
+    for (const char of ["chang", "garrett", "fatneil", "vicki"]) assert.equal(wears(char, theme), char);
+  }
+  assert.equal(wears("leonard", "paintball"), "leonard-paintball");
+  assert.equal(wears("dean", "halloween"), "dean-halloween", "the Dean as the devil");
+});
+
+test("a potion beats the theme, until it wears off", () => {
+  assert.equal(wears("troy", "christmas", potion(now + 1000)), "troy-potion");
+  assert.equal(wears("troy", "christmas", potion(now)), "troy-christmas");
+  assert.equal(wears("chang", "christmas", potion(now + 1000)), "chang-potion");
 });
 
 test("it is the darkest timeline once an agent has been blocked for twenty minutes", () => {
-  const now = on(6, 16), ago = (minutes) => now - minutes * 60_000;
+  const ago = (minutes) => now - minutes * 60_000;
   const blocked = (minutes) => ({ status: "blocked", since: ago(minutes) });
   assert.equal(isDarkest([blocked(19.9)], now), false);
   assert.equal(isDarkest([{ status: "idle", since: ago(600) }, blocked(20)], now), true);
@@ -34,10 +50,9 @@ test("it is the darkest timeline once an agent has been blocked for twenty minut
   assert.equal(isDarkest([{ status: "blocked", since: null }, { status: "blocked" }], now), false, "nobody knows since when");
 });
 
-test("the darkest timeline turns the idle evil, even at Christmas, unless an act dressed them", () => {
-  const now = on(12, 16);
-  assert.equal(wears("abed", now, null, "idle", true), "abed-evil");
-  assert.equal(wears("abed", now, null, "working", true), "abed-christmas");
-  assert.equal(wears("abed", now, potion(now + 1000), "idle", true), "abed-potion");
-  assert.equal(wears("annie", now, null, "idle", true), "annie-christmas", "she has no evil version");
+test("the darkest timeline turns the idle evil, even in a theme, unless an act dressed them", () => {
+  assert.equal(wears("abed", "christmas", null, "idle", true), "abed-evil");
+  assert.equal(wears("abed", "christmas", null, "working", true), "abed-christmas");
+  assert.equal(wears("abed", "christmas", potion(now + 1000), "idle", true), "abed-potion");
+  assert.equal(wears("annie", "christmas", null, "idle", true), "annie-christmas", "she has no evil version");
 });

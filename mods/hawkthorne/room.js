@@ -81,23 +81,46 @@ export const PASSAGE_SPOT = [380, 246];
 /** @type {Point} */
 export const CHASE_SPOT = [70, 312];
 
-// The Christmas tree on the back wall, drawn at half its size in a gap between
-// those who stand behind the couch, and the poinsettia over the door.
-const TREE = { x: 547, y: 189, w: 92, h: 134 };
-const POINSETTIA = { x: 456, y: 186, w: 24, h: 24 };
+// What the themes hang in the room. DECOR is the art of each piece, as tools/bake-room.mjs
+// bakes it from the game: [width, height, how many times smaller than that it is drawn].
+// HUNG is where each theme puts its pieces: their top left corner, in design px.
+/** @type {Record<string, [number, number, number]>} */
+export const DECOR = {
+  tree: [92, 134, 2], poinsettia: [24, 24, 1], snowman: [36, 55, 1], nutcracker: [22, 71, 1], "nutcracker-flipped": [22, 71, 1],
+  "splat-mid": [114, 106, 2], "splat-mid-flipped": [114, 106, 2], "splat-tall": [98, 124, 2], "splat-spray": [43, 51, 1], "splat-drip": [30, 33, 1],
+  cobweb: [284, 94, 2], "cobweb-flipped": [284, 94, 2], bat: [30, 22, 1], "bat-flipped": [30, 22, 1],
+};
+/** @type {Record<string, [string, number, number][]>} */
+export const HUNG = {
+  // the tree at half its size, between the door and the bookcase; a snowman by the
+  // study table, and a nutcracker either side of the door
+  christmas: [["tree", 547, 189], ["poinsettia", 456, 186], ["snowman", 76, 244], ["nutcracker", 431, 168], ["nutcracker-flipped", 483, 168]],
+  // a web along the ceiling in either corner, and bats on the wing at head height
+  halloween: [["cobweb", 72, 30], ["cobweb-flipped", 482, 30], ["bat", 150, 200], ["bat-flipped", 250, 200], ["bat", 560, 200]],
+  // high on the wall and the blinds, which a taller strip shows, then on the low
+  // wall and the carpet, which every strip shows
+  paintball: [
+    ["splat-mid", 150, 44], ["splat-mid-flipped", 450, 48], ["splat-mid", 250, 128],
+    ["splat-mid-flipped", 150, 178], ["splat-tall", 400, 170], ["splat-spray", 534, 180], ["splat-drip", 76, 196],
+    ["splat-mid-flipped", 410, 250], ["splat-tall", 310, 272], ["splat-spray", 206, 280],
+  ],
+};
+
+/** @type {(theme: string, s: number) => NativeElement[]} */
+const decorations = (theme, s) => (HUNG[theme] ?? []).map(([name, x, y]) => {
+  const [w, h, less] = DECOR[name];
+  return picture(`${ART}/${name}.png`, x * less, y * less, w, h, s / less);
+});
 
 /** Background props: the tile room, the painting, the passage if it is `open`, and the
- *  decorations at `christmas`.
- *  @type {(s: number, open: boolean, christmas?: boolean) => NativeElement[]} */
-export function roomBack(s, open, christmas = false) {
+ *  decorations that the room's `theme` brings (see themeOf in looks.js).
+ *  @type {(s: number, open: boolean, theme?: string) => NativeElement[]} */
+export function roomBack(s, open, theme = "none") {
   return [
     picture(`${ART}/room.png`, 0, 0, ROOM.w, ROOM.h, s),
     picture(`${ART}/painting-${open ? "straight" : "crooked"}.png`, PAINTING.x * 2, PAINTING.y * 2, PAINTING.w, PAINTING.h, s / 2),
     ...(open ? [picture(`${ART}/passage.png`, PASSAGE.x, PASSAGE.y, PASSAGE.w, PASSAGE.h, s)] : []),
-    ...(christmas ? [
-      picture(`${ART}/tree.png`, TREE.x * 2, TREE.y * 2, TREE.w, TREE.h, s / 2),
-      picture(`${ART}/poinsettia.png`, POINSETTIA.x, POINSETTIA.y, POINSETTIA.w, POINSETTIA.h, s),
-    ] : []),
+    ...decorations(theme, s),
   ];
 }
 

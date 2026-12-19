@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crop, flipH, readPng } from "../tools/png.mjs";
 import { TILESET } from "../tools/source.mjs";
-import { PROPS, SEATS, couches, propAt, roomBack, smoke, studyTable, trashcan } from "../mods/hawkthorne/room.js";
+import { DECOR, HUNG, PROPS, SEATS, couches, propAt, roomBack, smoke, studyTable, trashcan } from "../mods/hawkthorne/room.js";
 import { body } from "../mods/hawkthorne/sprites.js";
 import { poseFor } from "../mods/hawkthorne/fsm.js";
 
@@ -22,6 +22,8 @@ before(() => {
 
 const px = (img, x, y) => [...img.rgba.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
 const pngs = () => readdirSync(assets, { recursive: true }).filter((f) => f.endsWith(".png")).map((f) => [f, readPng(join(assets, f))]);
+const THEMES = Object.keys(HUNG);
+const everyBack = (s) => THEMES.flatMap((theme) => [...roomBack(s, false, theme), ...roomBack(s, true, theme)]);
 
 test("every baked image has a transparent border", () => {
   for (const [name, img] of pngs()) {
@@ -50,7 +52,7 @@ test("transparent pixels beside the art carry its colour, not white or black", (
 });
 
 test("every room image the mod draws is baked from the repo", () => {
-  const drawn = [...roomBack(1, false), ...roomBack(1, true, true), ...studyTable(1), ...trashcan(1), ...couches(1), ...Object.keys(PROPS).map((name) => propAt(name, [0, 0], 1))].flatMap(sources);
+  const drawn = [...everyBack(1), ...studyTable(1), ...trashcan(1), ...couches(1), ...Object.keys(PROPS).map((name) => propAt(name, [0, 0], 1))].flatMap(sources);
   assert.ok(drawn.length > 5);
   for (const src of [...drawn, "room/rave-lights.png", ...[0, 1, 2, 3, 4, 5].flatMap((i) => sources(smoke(i, 1))), ...["empty", "gloat", "spoon"].flatMap((look) => [0, 1, 2].map((i) => `room/monkey-${look}-${i}.png`))]) readPng(join(assets, src.split("/assets/").at(-1)));
 });
@@ -62,6 +64,17 @@ test("a prop is baked at the size it is drawn, from packed palettes too", () => 
   }
   const [r, g, b, a] = px(readPng(join(assets, "room/chicken.png")), 13, 13);
   assert.ok(a === 255 && r > g && g > b, `chicken is golden brown, not ${[r, g, b, a]}`);
+});
+
+test("a decoration is baked at the size the room draws it, or a whole multiple of it", () => {
+  const names = Object.keys(DECOR);
+  const drawn = THEMES.flatMap((theme) => roomBack(1, false, theme)).flatMap(images).filter((i) => names.some((name) => i.src.endsWith(`/${name}.png`)));
+  assert.equal(drawn.length, Object.values(HUNG).flat().length);
+  for (const { src, clip } of drawn) {
+    const img = readPng(join(assets, src.split("/assets/").at(-1)));
+    const times = [1, 2, 3].find((k) => Math.round((img.width - 2) / k) === clip.w && Math.round((img.height - 2) / k) === clip.h);
+    assert.ok(times, `${src} is ${img.width - 2}×${img.height - 2}, drawn ${clip.w}×${clip.h}`);
+  }
 });
 
 test("the right wall's baseboard mirrors the left one", () => {
@@ -84,12 +97,15 @@ const sources = (el) => images(el).map((i) => i.src);
 
 test("the border of every image is clipped off at any scale", () => {
   for (const s of [1, 1.29, 2, 2.03]) {
-    const all = [...roomBack(s, true, true), ...studyTable(s), ...trashcan(s), ...couches(s), ...Object.keys(PROPS).map((name) => propAt(name, [50, 50], s)), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
+    const all = [...everyBack(s), ...studyTable(s), ...trashcan(s), ...couches(s), ...Object.keys(PROPS).map((name) => propAt(name, [50, 50], s)), body("jeff", "walk", "left", 0, s)].flatMap((el) => images(el));
     assert.ok(all.length >= 10);
     for (const i of all) {
       assert.ok(i.clip, `${i.src} is clipped`);
-      assert.ok(i.left <= -0.5 && i.top <= -0.5, i.src);
-      assert.ok(i.left + i.w >= i.clip.w + 0.2 && i.top + i.h >= i.clip.h + 0.2, i.src);
+      // the art starts where its box does, and reaches its far corner: so the border, one
+      // pixel of the image at this scale, is cut off, give or take the box's rounding
+      const border = i.w / readPng(join(assets, i.src.split("/assets/").at(-1))).width;
+      assert.ok(Math.abs(i.left + border) < 0.01 && Math.abs(i.top + border) < 0.01, `${i.src}: its art starts at ${i.left + border}, ${i.top + border}`);
+      assert.ok(i.left + i.w - border >= i.clip.w - 0.5 && i.top + i.h - border >= i.clip.h - 0.5, `${i.src}: its art stops short of its box`);
     }
   }
 });

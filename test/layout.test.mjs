@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BANG_TOP, ROOM, SEATS, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
+import { BANG_TOP, DECOR, HUNG, ROOM, SEATS, fitScale, wholeScale } from "../mods/hawkthorne/room.js";
 
 const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layouts/hawkthorne.json"), "utf8"));
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
@@ -32,6 +32,23 @@ test("each choice shows one Study Room, which knows where it is", () => {
     const shown = Object.values(rows).filter((id) => !(room.set[value]?.[id]?.hidden ?? node(id).hidden ?? false));
     assert.deepEqual(shown, [rows[value]]);
     assert.equal(placeIn(node(rows[value])), value);
+  }
+});
+
+test("every theme the layout offers is one the room dresses, and none is chosen by default", () => {
+  const { theme } = layout.options;
+  assert.equal(theme.default, "none");
+  assert.deepEqual(theme.choices.map((c) => c.value), ["none", ...Object.keys(HUNG)]);
+  assert.ok(theme.choices.length <= 6, "Herdr allows a choice two to six values");
+});
+
+test("each theme's decorations hang whole inside the room", () => {
+  for (const [theme, pieces] of Object.entries(HUNG)) {
+    for (const [name, x, y] of pieces) {
+      const [w, h, less] = DECOR[name];
+      const [right, bottom] = [x + w / less, y + h / less];
+      assert.ok(x >= 0 && y >= 0 && right <= ROOM.w && bottom <= ROOM.h, `${theme}: ${name} reaches ${right}, ${bottom}`);
+    }
   }
 });
 

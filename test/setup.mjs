@@ -1,13 +1,12 @@
 // Preload for `node --test`: stubs the host modules and generated assets the mod imports.
 import { registerHooks } from "node:module";
 
-// the tests' clocks start at 0, which is in December west of Greenwich
-process.env.TZ = "UTC";
-
 const CAST = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce",
   "dean", "chang", "leonard", "garrett", "fatneil", "vicki"].map((k) => [k, k]);
 
-const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...CAST.slice(0, 7).map(([k]) => `${k}-christmas`),
+const GROUP = ["jeff", "britta", "abed", "troy", "annie", "shirley", "pierce"]; // the study group, whom every theme dresses
+const SHEETS = [...CAST.flatMap(([k]) => [k, `${k}-potion`]), ...GROUP.flatMap((k) => [`${k}-christmas`, `${k}-paintball`, `${k}-halloween`]),
+  "leonard-paintball", "dean-halloween", // they suit up for a theme too
   ...["bee", "conductor", "devil", "construction", "mardigras", "cowboy"].map((k) => `dean-${k}`),
   ...["jeff", "britta", "abed", "troy", "shirley", "chang"].map((k) => `${k}-evil`)];
 
