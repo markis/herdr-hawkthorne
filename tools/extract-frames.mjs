@@ -38,7 +38,7 @@ const COSTUMES = {
     jeff: "planet", britta: "brittabot", abed: "elf", troy: "christmas_tree", annie: "santa", shirley: "planetchristmas",
     pierce: "planet_christmas",
   },
-  // the themes the layout offers next (see the layout's "theme" option)
+  // the themes the layout offers (see the layout's "theme" option)
   paintball: {
     jeff: "spades", britta: "spades", abed: "clubs", troy: "clubs", annie: "hearts", shirley: "clubs", pierce: "paintball",
     leonard: "paintball",
@@ -46,6 +46,13 @@ const COSTUMES = {
   halloween: {
     jeff: "cowboy", britta: "squirrel", abed: "batman", troy: "werewolf", annie: "skeleton", shirley: "potter", pierce: "beastmaster",
     dean: "devil",
+  },
+  space: {
+    jeff: "astronaut", britta: "astronaut", annie: "astronaut", pierce: "astronaut", shirley: "space",
+  },
+  zombie: {
+    jeff: "zombie", britta: "zombie", abed: "zombie", troy: "zombie", annie: "zombie", shirley: "zombie", pierce: "zombie",
+    chang: "zombie",
   },
   // for the darkest timeline
   evil: { jeff: "darkest", britta: "dark", abed: "evil", troy: "evil", shirley: "dark", chang: "evil" },
