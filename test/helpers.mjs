@@ -90,13 +90,13 @@ export const handler = (root, name) => {
 };
 /** The handler passed to on_mouse_down(button, handler). */
 export const mouseHandler = (el, button = "left") => {
-  const call = [...(el?.calls ?? [])].reverse().find(([name, which]) => name === "on_mouse_down" && which === button);
+  const call = [...(el?.calls ?? [])].toReversed().find(([name, which]) => name === "on_mouse_down" && which === button);
   assert.ok(call, `on_mouse_down(${button})`);
   return call[2];
 };
 /** The handler passed to on_mouse_up(button, handler). */
 export const mouseUpHandler = (el, button = "left") => {
-  const call = [...(el?.calls ?? [])].reverse().find(([name, which]) => name === "on_mouse_up" && which === button);
+  const call = [...(el?.calls ?? [])].toReversed().find(([name, which]) => name === "on_mouse_up" && which === button);
   assert.ok(call, `on_mouse_up(${button})`);
   return call[2];
 };

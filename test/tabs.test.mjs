@@ -217,12 +217,12 @@ test("showPanel issues the layout commands and clears its pending marker after a
 
 test("savePanel merges values, skips checking mode and unchanged values", () => {
   resetHerdr({ checking: true });
-  let { view, cx } = init();
+  let { view } = init();
   view.savePanel("s1", "files");
   assert.equal(localStorage.getItem("panels"), null);
 
   resetHerdr({ checking: false });
-  ({ view, cx } = init());
+  ({ view } = init());
   localStorage.setItem("panels", JSON.stringify({ s2: "changes" }));
   view.savePanel("s1", "files");
   assert.deepEqual(JSON.parse(localStorage.getItem("panels")), { s2: "changes", s1: "files" });
@@ -429,7 +429,8 @@ test("panel buttons follow the layout, save choices and hide on narrow strips", 
   });
   const { view, cx } = init();
   let root = render(view, cx);
-  let files = byId(root, "panel-files"), changes = byId(root, "panel-changes");
+  let files = byId(root, "panel-files");
+  const changes = byId(root, "panel-changes");
   assert.ok(files && changes);
   assert.ok(hasText(files, "Files"));
   assert.ok(svgSources(files).includes("mods/files/file.svg"));
@@ -535,7 +536,8 @@ test("window caption buttons run window actions and adapt to Windows and macOS",
   });
   const { view, cx } = init();
   let root = render(view, cx);
-  let minimize = byId(root, "minimize"), maximize = byId(root, "maximize"), close = byId(root, "close-window");
+  const minimize = byId(root, "minimize"), close = byId(root, "close-window");
+  let maximize = byId(root, "maximize");
   assert.ok(minimize && maximize && close);
   assert.equal(prop(maximize, "tooltip"), "Maximize");
   assert.ok(svgSources(minimize).includes("mods/tabs/win-min.svg"));

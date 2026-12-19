@@ -232,7 +232,7 @@ test("pinning sends the label command with optimistic state and a 4s expiry", as
   await tick();
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0].args, ["label", "t1", "herdr.pinned=1"]);
-  let rows = rowsOf(list);
+  const rows = rowsOf(list);
   assert.ok(texts(rowOf(rows, "t1")).includes("Space 1"), "the pending pin shows as pinned");
   requests[0].resolve({ code: 0 });
   await settle(cx);
