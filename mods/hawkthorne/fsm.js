@@ -1,63 +1,19 @@
-// Character choreography: slot claims, walking legs, elbow room and idle
-// decisions. All state lives in the chars Map the View owns; a
+// Character choreography: status transitions, seat claims, interactions, idle
+// decisions and the tick that advances every character. Movement lives in
+// motion.js, spot/seat searches in occupancy.js, and act playback in
+// performance.js. All state lives in the chars Map the View owns; a
 // leg is { from, to, t0, t1, hop } and the feet point transitions natively to
 // leg.to over the remaining time (the pattern world-of-codecraft ships).
 
-import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS, FURNITURE, CORNERS } from "./room.js";
+import { SEATS, WANDER, DOOR, TRASHCAN, BALL_SPOT, BOARD_SPOTS, CUSHIONS } from "./room.js";
 import { script } from "./phrases.js";
+import { hash } from "./random.js";
+import { onFurniture, placeOf, halt, inDoorway, inWall, EXIT, startLeg, legTime, walkTime } from "./motion.js";
+import { clear, taken, claimSeat, settled, entrance, freeSpot, nearestSpot } from "./occupancy.js";
+import { toss, offStage, nextStep, perform, spotsOf } from "./performance.js";
 
-const SPEED = 62; // px per second
 const DANCE = 4600; // ms of celebration once a finished character is in place
 const TURN = 2600; // ms a spoken line stays up
-
-/** @type {(p: Point, f: Box) => boolean} */
-const inside = (p, f) => p[0] > f.x1 && p[0] < f.x2 && p[1] > f.y1 && p[1] < f.y2;
-/** @type {(p: Point) => boolean} */
-export const onFurniture = (p) => FURNITURE.some((f) => inside(p, f));
-
-/** Does a straight walk go through a piece of furniture? Getting on or off it doesn't count.
- *  @type {(a: Point, b: Point, f: Box) => boolean} */
-function crosses(a, b, f) {
-  if (inside(a, f) || inside(b, f)) return false;
-  let t0 = 0, t1 = 1;
-  for (const [from, to, min, max] of [[a[0], b[0], f.x1, f.x2], [a[1], b[1], f.y1, f.y2]]) {
-    if (from === to) { if (from <= min || from >= max) return false; continue; }
-    const [near, far] = [(min - from) / (to - from), (max - from) / (to - from)].sort((x, y) => x - y);
-    t0 = Math.max(t0, near);
-    t1 = Math.min(t1, far);
-  }
-  return t0 < t1;
-}
-
-/** The stops of the shortest walk from a to b around the furniture.
- *  @type {(a: Point, b: Point) => Point[]} */
-function route(a, b) {
-  /** @type {(p: Point, q: Point) => boolean} */
-  const open = (p, q) => !FURNITURE.some((f) => crosses(p, q, f));
-  /** @type {{ at: Point, length: number, stops: Point[] }[]} */
-  const best = [{ at: a, length: 0, stops: [] }];
-  /** @type {Set<Point>} */
-  const done = new Set();
-  /** @type {typeof best[number] | undefined} */
-  let first;
-  while ((first = best.sort((p, q) => p.length - q.length).shift())) {
-    const { at, length, stops } = first;
-    if (at === b) return stops;
-    if (done.has(at)) continue;
-    done.add(at);
-    for (const next of [b, ...CORNERS]) {
-      if (!done.has(next) && open(at, next)) best.push({ at: next, length: length + dist(at, next), stops: [...stops, next] });
-    }
-  }
-  return [b];
-}
-
-/** @type {(s: string) => number} */
-export function hash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
 
 /** @type {(addr: string, now: number) => Character} */
 export function newChar(addr, now) {
@@ -69,78 +25,6 @@ export function newChar(addr, now) {
     leaving: false, partner: null, say: null, stage: 0, stageAt: 0, ball: null, made: false, costume: null,
     act: null, script: null, spots: null, pose: "idle", gait: null, hurry: false, hidden: false, peek: 0, prop: null, end: null,
   };
-}
-
-/** @type {(a: Point, b: Point) => number} */
-const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-
-/** Where a character is on screen at `now`.
- *  @type {(c: Character, now: number) => Point} */
-function onScreen(c, now) {
-  if (!c.leg) return c.at;
-  const { from, to, t0, t1 } = c.leg;
-  const p = Math.min(1, (now - t0) / (t1 - t0));
-  return [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p];
-}
-
-/** @type {(p: Point, within?: number) => boolean} */
-const inDoorway = (p, within = 15) => dist(p, [DOOR.x, DOOR.y]) <= within;
-
-/** @type {(p: Point) => boolean} */
-const inWall = (p) => p[1] < 256; // on the way in or out of a door
-
-/** @type {Point} */
-const EXIT = [DOOR.x, 250]; // through the door
-
-/** Stop a walk in progress where the character is.
- *  @type {(c: Character, now: number) => void} */
-function halt(c, now) {
-  c.at = [...onScreen(c, now)];
-  c.leg = null;
-}
-
-/** @type {(a: Point, b: Point, hurry: boolean) => number} */
-const legTime = (a, b, hurry) => Math.max(280, (dist(a, b) / (hurry ? 2 * SPEED : SPEED)) * 1000);
-
-/** How long a character takes to walk to a spot.
- *  @type {(c: Pick<Character, "at">, to: Point) => number} */
-export function walkTime(c, to) {
-  const stops = [c.at, ...route(c.at, to)];
-  return stops.slice(1).reduce((sum, stop, i) => sum + legTime(stops[i], stop, false), 0);
-}
-
-/** @type {(c: Character, to: Point, after: Phase, now: number, hop?: boolean) => Leg} */
-export function startLeg(c, to, after, now, hop = false) {
-  halt(c, now);
-  // keep every walk inside the padded floor, and route around the furniture
-  /** @type {Point} */
-  const target = c.script ? to : [Math.max(70, Math.min(615, to[0])), to[1]];
-  const stops = hop ? [target] : route(c.at, target);
-  c.path = stops.slice(1);
-  const first = stops[0];
-  c.leg = { from: [...c.at], to: [...first], t0: now, t1: now + legTime(c.at, first, c.hurry), hop };
-  c.dir = first[0] >= c.at[0] ? "right" : "left";
-  c.phase = "to";
-  c.after = after;
-  return c.leg;
-}
-
-/** @type {(chars: Characters, c: Character, type: "seat" | "couch") => Set<number>} */
-const taken = (chars, c, type) => new Set(
-  [...chars.values()].flatMap((o) => (o !== c && o.slot?.type === type ? [o.slot.i] : [])));
-
-/** @type {(chars: Characters, c: Character) => { x: number, y: number }} */
-function claimSeat(chars, c) {
-  if (c.slot?.type === "seat") return SEATS[c.slot.i]; // keep the spot through a blocked spell
-  const used = taken(chars, c, "seat");
-  for (let i = 0; i < SEATS.length; i++) {
-    if (used.has(i)) continue;
-    c.slot = { type: "seat", i };
-    return SEATS[i];
-  }
-  c.slot = null; // overflow: wait on the floor, away from everyone
-  const [x, y] = settled(chars, c) ? c.at : freeSpot(chars, c) ?? c.at;
-  return { x, y };
 }
 
 /** Break off whatever a character is doing, where it is.
@@ -194,85 +78,13 @@ function transition(chars, c, status, now) {
   }
 }
 
-/** How far a character reaches from its feet: to each side, and up.
- *  @type {(doing: Phase) => [number, number]} */
-const reach = (doing) => (doing === "nap" ? [24, 26] : doing === "dance" ? [22, 46] : [15, 46]);
-
-/** The place at the table a character stands at, or null if it has none or isn't there.
- *  @type {(c: Character) => Seat | null} */
-export function placeOf(c) {
-  const seat = c.slot?.type === "seat" && !c.leg ? SEATS[c.slot.i] : null;
-  return seat && dist(c.at, [seat.x, seat.y]) < 1 ? seat : null;
-}
-
-/** Where a character is, or will be once its walk is over.
- *  @type {(c: Character) => Point} */
-const goal = (c) => c.path?.at(-1) ?? c.leg?.to ?? c.at;
-
-/** Is there room at a spot, given where everyone else is or is heading?
- *  `slack` scales the room asked for; `where` says which place of theirs counts.
- *  @type {(chars: Characters, c: Character, spot: Point, doing?: Phase, slack?: number, where?: (o: Character) => Point) => boolean} */
-export function clear(chars, c, [x, y], doing = "stand", slack = 1, where = goal) {
-  const [w, h] = reach(doing);
-  for (const o of chars.values()) {
-    if (o === c) continue;
-    const [ow, oh] = reach(o.leg ? o.after : o.phase);
-    // whoever is in an act keeps all its spots until it is over
-    for (const [ox, oy] of [where(o), ...(o.spots ?? [])]) {
-      if (Math.abs(ox - x) < (w + ow) * slack && y - h * slack < oy && oy - oh * slack < y) return false;
-    }
-  }
-  return true;
-}
-
-/** Can a character stay where it is: room around it, and not in a doorway or on the furniture?
- *  @type {(chars: Characters, c: Character, doing?: Phase) => boolean} */
-const settled = (chars, c, doing) =>
-  clear(chars, c, c.at, doing) && !onFurniture(c.at) && !inDoorway(c.at) && !inWall(c.at);
-
-/** Where a new character appears: the door, or if someone is in it, a spot of their own.
- *  @type {(chars: Characters, c: Character, now: number) => Point} */
-function entrance(chars, c, now) {
-  const start = hash(c.addr) % WANDER.length;
-  /** @type {Point[]} */
-  const spots = [[DOOR.x, DOOR.y], ...WANDER.slice(start), ...WANDER.slice(0, start)];
-  return spots.find((spot) => clear(chars, c, spot) && clear(chars, c, spot, "stand", 1, (o) => onScreen(o, now)))
-    ?? freeSpot(chars, c) ?? c.at;
-}
-
-// The gaps between neighbours in a row, for when every spot is taken.
-/** @type {Point[]} */
-const GAPS = WANDER.slice(1).flatMap(([x, y], i) => {
-  const [before, row] = WANDER[i], middle = (x + before) / 2;
-  return y === row && Math.abs(middle - DOOR.x) > 30 ? [/** @type {Point} */ ([middle, y])] : [];
-});
-
-/** A spot with room for `doing`, different each time they choose; null in a full
- *  room. One who has to move can also squeeze in between two others.
- *  @type {(chars: Characters, c: Character, doing?: Phase, squeeze?: boolean) => Point | null} */
-function freeSpot(chars, c, doing = "stand", squeeze = true) {
-  for (const [spots, slack] of /** @type {[Point[], number][]} */ (squeeze ? [[WANDER, 1], [GAPS, 0.5]] : [[WANDER, 1]])) {
-    const start = hash(`${c.addr}#${c.mood++}`) % spots.length;
-    for (let k = 0; k < spots.length; k++) {
-      const spot = spots[(start + k) % spots.length];
-      if (clear(chars, c, spot, doing, slack)) return spot;
-    }
-  }
-  return null;
-}
-
-/** The closest spot with room, or null.
- *  @type {(chars: Characters, c: Character) => Point | null} */
-const nearestSpot = (chars, c) => WANDER.filter((spot) => clear(chars, c, spot))
-  .sort((a, b) => dist(c.at, a) - dist(c.at, b))[0] ?? null;
-
 // --- interactions -----------------------------------------------------------
 
 /** Face two characters toward each other and start a chat or a sparring match.
  *  @type {(chars: Characters, c: Character, now: number, phase: "chat" | "spar") => void} */
 function beginDuet(chars, c, now, phase) {
   const p = c.partner && chars.get(c.partner);
-  if (!p || p === c || p.status !== "idle" || p.partner || p.act || p.leg || dist(c.at, p.at) > 50) { // partner walked off or got busy
+  if (!p || p === c || p.status !== "idle" || p.partner || p.act || p.leg || Math.hypot(c.at[0] - p.at[0], c.at[1] - p.at[1]) > 50) { // partner walked off or got busy
     c.partner = null;
     c.phase = "stand";
     c.next = now + 2000;
@@ -411,62 +223,6 @@ function idleDecision(chars, c, now) {
   c.next = now + 3500 + (hash(c.addr + "s") % 4000);
 }
 
-/** Throws a paper ball, or a prop, at the trash can; a miss lands near it.
- *  @type {(c: Character, now: number, made: boolean, prop?: PropName | null) => void} */
-function toss(c, now, made, prop = null) {
-  c.made = made;
-  c.ball = {
-    prop,
-    x0: c.at[0], y0: c.at[1] - 34,
-    x1: TRASHCAN.x + 6 + (made ? 0 : (hash(c.addr + "m") % 30) - 15),
-    y1: TRASHCAN.y + (made ? 2 : 8),
-    t0: now, t1: now + 620,
-  };
-}
-
-/** Drops whatever the last step of an act left on a character.
- *  @type {(c: Character) => void} */
-function offStage(c) {
-  Object.assign(c, { pose: null, gait: null, hurry: false, hidden: false, peek: 0, say: null, end: null, prop: null, ball: null });
-}
-
-/** The spots an act's steps lead to.
- *  @type {(steps: Step[]) => Point[]} */
-export const spotsOf = (steps) => steps.flatMap((step) => (step.to ? [step.to] : []));
-
-/** Has a character play its part in an act, step by step. A step is either a walk,
- *  { to, from a spot it turns up `at`, hop, hurry, gait }, or a pause,
- *  { pose, ms or until, dir, say, hidden, peek }: `peek` is how much of it shows
- *  over the couch. `end` is called when the pause is over. Either can have a
- *  `prop`, { name, and where: `held`, from the feet, or `at` on the floor }, and
- *  a pause a `toss`, { made }, of a basketball at the trash can.
- *  @type {(c: Character, act: string, steps: Step[], now: number) => void} */
-export function perform(c, act, steps, now) {
-  Object.assign(c, { act, script: [...steps], spots: spotsOf(steps) });
-  nextStep(c, now);
-}
-
-/** @type {(c: Character, now: number) => void} */
-function nextStep(c, now) {
-  const step = c.script?.shift();
-  offStage(c);
-  if (!step) {
-    Object.assign(c, { act: null, script: null, spots: null, phase: "stand", next: now + 1500 });
-    return;
-  }
-  if (step.at) c.at = [...step.at];
-  if (step.prop) c.prop = step.prop;
-  if (step.to) {
-    Object.assign(c, { gait: step.gait ?? null, hurry: Boolean(step.hurry) });
-    startLeg(c, step.to, "act", now, step.hop);
-    return;
-  }
-  const { pose = "idle", ms, until = 0, dir = c.dir, say, hidden = false, peek = 0, end = null } = step;
-  Object.assign(c, { phase: "act", pose, dir, hidden, peek, end, next: Math.max(now + ms, until) });
-  if (step.toss) toss(c, now, step.toss.made, "basketball");
-  if (say) c.say = { text: say, t0: now, t1: c.next };
-}
-
 /** Ends a leg that is over and sets off on the next one. Was it the last?
  *  @type {(c: Character, now: number) => boolean} */
 function arrived(c, now) {
@@ -602,3 +358,5 @@ export function raving(r, doneCount, now) {
 export function stageDue(c, now) {
   return c.phase === "ball" && now >= c.stageAt + stageDur(c);
 }
+
+export { hash, onFurniture, startLeg, walkTime, placeOf, clear, perform, spotsOf };
