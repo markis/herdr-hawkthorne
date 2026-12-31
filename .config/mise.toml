@@ -15,7 +15,7 @@ editorconfig-checker = "4.0.2"
 "npm:type-coverage" = { version = "2.31.3", npm_args = "typescript@6.0.2" }
 
 # Runs the build tools, the tests, markdownlint-cli and tsc.
-node = "26.15.0"
+node = "26.15.1"
 
 [settings]
 npm.package_manager = "npm" # the only one that takes npm_args
