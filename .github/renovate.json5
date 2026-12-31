@@ -1,7 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
 
-  extends: ["config:recommended"],
+  extends: ["github>markis/renovate-config"],
 
   // The tool pins in .config/mise.toml, the hk version that .config/hk.pkl
   // repeats, and the actions in .github/workflows.
@@ -42,11 +42,6 @@
       automerge: true,
       automergeType: "pr",
       automergeStrategy: "squash",
-    },
-    {
-      description: "Group GitHub Actions updates to keep PR noise down",
-      matchManagers: ["github-actions"],
-      groupName: "github actions",
     },
     {
       description: "Bump hk in mise.toml and hk.pkl together",
