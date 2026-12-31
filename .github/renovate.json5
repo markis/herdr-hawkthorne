@@ -3,6 +3,11 @@
 
   extends: ["config:recommended"],
 
+  // Self-hosted via .github/workflows/renovate.yml with a personal token.
+  // Commits carry this identity instead of the Renovate bot's.
+  gitAuthor: "Markis Taylor <m@rkis.net>",
+  platformCommit: "disabled",
+
   // The tool pins in .config/mise.toml, the hk version that .config/hk.pkl
   // repeats, and the actions in .github/workflows.
   enabledManagers: ["mise", "custom.regex", "github-actions"],
