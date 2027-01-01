@@ -53,7 +53,7 @@
           "type": "block",
           "size": { "px": 46 },
           "window_drag": true,
-          "content": { "mod": "sheet-side", "props": { "part": "top" } }
+          "content": { "mod": "hawkthorne-agents", "props": { "part": "top" } }
         },
         {
           "id": "sidebar-lists",
@@ -65,7 +65,7 @@
               "type": "block",
               "size": { "weight": 1 },
               "min": 90,
-              "content": { "mod": "sheet-side", "props": { "part": "spaces" } }
+              "content": { "mod": "hawkthorne-agents", "props": { "part": "spaces" } }
             },
             {
               "id": "agents",
@@ -89,7 +89,7 @@
           "id": "sidebar-footer",
           "type": "block",
           "size": { "px": 32 },
-          "content": { "mod": "sheet-side", "props": { "part": "foot" } }
+          "content": { "mod": "hawkthorne-agents", "props": { "part": "foot" } }
         }
       ]
     },

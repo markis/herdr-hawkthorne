@@ -1,6 +1,8 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { AgentList, groupedBySpace } from "../mods/hawkthorne-agents/agents.js";
+import SheetSide from "../mods/hawkthorne-agents/main.js";
+import { party } from "../mods/hawkthorne-agents/faces.js";
 import { makeCx, settle, resetHerdr, THEME, byId, elements, hasText, prop, texts } from "./helpers.mjs";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -24,6 +26,47 @@ function svgSources(el) {
 }
 
 beforeEach(() => resetHerdr());
+
+test("Greendale panels share a palette and follow the live cast, focus and sidebar width", () => {
+  const host = resetHerdr({
+    layout: { id: "sidebar", size: { px: 268 } },
+    shared: { "hawkthorne.cast": { a: "abed" } },
+    agents: [agent("a", "blocked", { focused: true, title: "Fix sprites" })],
+  });
+  const cx = makeCx();
+  const panel = part => {
+    host.props = { part };
+    const view = new SheetSide();
+    view.init({}, cx);
+    assert.equal(prop(view.render(), "bg"), party.chrome);
+    return view;
+  };
+  panel("top");
+  panel("foot");
+  assert.ok(hasText(panel("spaces").render(), "GREENDALE"));
+  const view = panel("agents");
+  const root = view.render();
+  assert.ok(hasText(root, "STUDY GROUP"));
+  assert.ok(hasText(root, "! 1"));
+  const card = rowOf(root, "a");
+  for (const text of ["Abed", "Fix sprites", "Needs you", "▶"]) assert.ok(hasText(card, text), text);
+  assert.equal(prop(card, "border_color"), party.accent);
+  assert.ok(svgSources(card).includes("mods/hawkthorne/assets/characters/abed/face.png"));
+  host.agents[0].focused = false;
+  host.agents[0].status = "working";
+  host.shared["hawkthorne.cast"] = {};
+  const fallback = rowOf(view.render(), "a");
+  assert.ok(hasText(fallback, "Program"));
+  assert.ok(hasText(fallback, "Working"));
+  assert.equal(prop(fallback, "border_color"), party.border);
+  host.layout.size.px = 44;
+  host.shared["hawkthorne.cast"] = { a: "troy" };
+  const rail = view.render();
+  assert.ok(!hasText(rail, "STUDY GROUP"));
+  assert.ok(svgSources(rail).includes("mods/hawkthorne/assets/characters/troy/face.png"));
+  prop(rowOf(rail, "a"), "on_click")();
+  assert.deepEqual(host.ran, [["pane.focus", { pane: "pane-a" }]]);
+});
 
 test("groupedBySpace follows the shared agents.sort choice", () => {
   resetHerdr({ shared: { "agents.sort": "grouped" } });
@@ -73,7 +116,7 @@ test("titles follow tab names, live agent titles and fall back safely", () => {
   assert.ok(title("a1").includes("Fix auth bug"));
   assert.equal(prop(rowOf(rows, "a1"), "tooltip"), "Space 1 · Fix auth bug");
   assert.ok(title("a2").includes("Space 1"), "pinned rows lead with their space");
-  assert.ok(title("a2").includes("· My app"));
+  assert.ok(title("a2").includes("My app"));
   assert.ok(title("a3").includes("Live work"));
   assert.ok(title("a4").includes("Terminal"));
   assert.ok(title("a5").includes("Terminal"));

@@ -8,6 +8,12 @@ const layout = JSON.parse(readFileSync(join(import.meta.dirname, "../layouts/haw
 const parentOf = (id, node = layout) => node.children?.some((c) => c.id === id) ? node : node.children?.map((c) => parentOf(id, c)).find(Boolean);
 const node = (id) => parentOf(id).children.find((c) => c.id === id);
 
+test("the entire sidebar uses the Greendale mod", () => {
+  for (const id of ["sidebar-top", "spaces", "agents", "sidebar-footer"]) {
+    assert.equal(node(id).content.mod, "hawkthorne-agents");
+  }
+});
+
 test("only the edge between the terminals and the Study Room can be dragged", () => {
   const split = parentOf("study-row");
   assert.notEqual(split.resizable, false);

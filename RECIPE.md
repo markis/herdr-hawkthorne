@@ -141,12 +141,12 @@ root            row     theme hawkthorne, ui_font JetBrains Mono, titlebar none,
                         traffic_lights [12, 16], background chrome,
                         terminal_padding [6, 18]
   sidebar       column  268px, 44 to 480, resizable false
-    sidebar-top       46px, window_drag   sheet-side {part: "top"}
+    sidebar-top       46px, window_drag   hawkthorne-agents {part: "top"}
     sidebar-lists     column, 1px divider, accent on hover
-      spaces          weight 1, min 90    sheet-side {part: "spaces"}
+      spaces          weight 1, min 90    hawkthorne-agents {part: "spaces"}
       agents          weight 1, min 90    hawkthorne-agents {part: "agents"}
       study-side      150px, 110 to 336, hidden   hawkthorne {place: "sidebar"}
-    sidebar-footer    32px                sheet-side {part: "foot"}
+    sidebar-footer    32px                hawkthorne-agents {part: "foot"}
   work          column  resizable false
     tabs              46px, window_drag   hawkthorne-tabs
     work-split        column, gap 8, 2px clear divider, accent on hover
@@ -179,9 +179,10 @@ the mod reads it with `layoutOptions()`.
     `cast.js` who plays whom, `phrases.js` the lines, `people.js` the list of
     agents, `plates.js` the nameplates, `sprites.js` and `picture.js` the
     drawing, and `demo.js` the demo.
-- **`hawkthorne-agents`**: a copy of Herdr 0.1.21's `sheet-side`. `agents.js`
-  wraps both calls of `appIcon` in `portrait(address, icon)` from the added
-  `faces.js`, with the icon at 10px instead of 15 or 14.
+- **`hawkthorne-agents`**: the Greendale sidebar based on Herdr's `sheet-side`.
+  `main.js` applies the palette to all four panels. `agents.js` uses the
+  cast from `faces.js` for party cards, helper portraits and the folded rail.
+  Keep both files in sync with the patches in `tools/patch-herdr.mjs`.
 - **`hawkthorne-tabs`**: a copy of `sheet-tabs`. In `main.js` the active tab
   loses `.rounded_t(9)` and its two curved feet, and gets
   `.border_t(2).border_color(t.accent)`.
