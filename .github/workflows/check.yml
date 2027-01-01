@@ -1,0 +1,20 @@
+---
+name: "check"
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs the linters in .config/hk.pkl with the tools pinned in
+  # .config/mise.toml. test.yml stays separate because the tests need the
+  # game-art submodule, which the shared workflow does not check out. Status check: "check / hk".
+  check:
+    uses: markis/.github/.github/workflows/hk-check.yml@91bb493c3a5dc4b4cbcdf9799ee0e1bb54d18a3e # v1.2.0
