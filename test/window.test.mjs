@@ -52,7 +52,7 @@ test("the art is built from the commit that the submodule is pinned to", () => {
 
 test("every mod the layout uses is in this repo or is Herdr's own", () => {
   const used = new Set(readFileSync(join(ROOT, "layouts/hawkthorne.json"), "utf8").matchAll(/"mod": "([^"]+)"/g).map((m) => m[1]));
-  for (const name of ["sheet-side", "sheet-pane", "files", "changes"]) assert.ok(used.delete(name), name);
+  for (const name of ["hawkthorne-agents", "sheet-pane", "files", "changes"]) assert.ok(used.delete(name), name);
   for (const name of used) assert.ok(existsSync(join(ROOT, "mods", name, "main.js")), name);
 });
 

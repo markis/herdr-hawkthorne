@@ -31,6 +31,17 @@ herdr-app do layout.switch '{"name":"hawkthorne"}'
 
 No agents running? The study group shows up anyway, as a demo.
 
+## Greendale RPG sidebar
+
+The **Study Group** list shows live agents, not the demo cast. Each card
+shows the character from the room, the task, status and time in that state.
+Gold marks the focused pane. The red `!` count tells you how many agents
+need input. Click a card to focus its pane or hover to pin it.
+
+Use the sort button to group by space or priority. Fold the sidebar for a
+portrait rail, or pick **Study Room → Sidebar** in Settings → Look to put
+the room under the party. Agents without a character keep their program icon.
+
 ## What it is
 
 - **working** — the agent takes one of six places around the study table and
@@ -103,7 +114,7 @@ it from scratch, and `preview.png` shows it.
 - `themes/hawkthorne.json` — the layout's colours, taken from the room art
 - `mods/hawkthorne-agents/` and `mods/hawkthorne-tabs/` — lightly patched copies
   of Herdr's own sidebar and tab bar, for those who copy the folders by hand.
-  Only `faces.js`, which puts each agent's character in the Agents list, is ours.
+  `faces.js` supplies the sidebar palette, character names and portraits.
   Each folder is standalone, so both carry Herdr's identical `sidebar.js`; the
   tests fail if those copies drift
 - `vendor/hawkthorne-journey` — the game itself, as a git submodule pinned to

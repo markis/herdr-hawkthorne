@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { MODS } from "../tools/patch-herdr.mjs";
@@ -41,6 +41,9 @@ test("install.sh removes what the mod no longer has, and keeps what Herdr and th
   for (const file of ["camera.js", "gpui-kit.d.ts", "jsconfig.json", "assets/kept.png"]) h.put(`${mod}/${file}`);
   const { status, stderr } = h.install();
   assert.equal(status, 0, stderr);
+  const sidebar = join(h.herdr, "mods/hawkthorne-agents");
+  assert.match(readFileSync(join(sidebar, "main.js"), "utf8"), /STUDY GROUP/);
+  assert.match(readFileSync(join(sidebar, "agents.js"), "utf8"), /memberName\(a.address/);
   assert.deepEqual(["camera.js", "gpui-kit.d.ts", "jsconfig.json", "assets/kept.png"].map((file) => h.has(`${mod}/${file}`)), [false, true, true, true]);
   for (const path of [`${mod}/main.js`, `${mod}/assets/room/room.png`, "mods/hawkthorne-agents/faces.js", "mods/hawkthorne-tabs/main.js", "layouts/hawkthorne.json", "themes/hawkthorne.json"]) assert.ok(h.has(path), path);
 });
